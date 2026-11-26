@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Today's board — Sharp Cut Barber Studio (staff)</title>
+<meta name="description" content="Staff board for Sharp Cut Barber Studio: today's appointments, the walk-in queue and daily sales.">
+<link rel="stylesheet" href="css/main.css">
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+
+<nav class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">S</span>
+      <span><b>Sharp Cut</b><span>Barber Studio · Sahiwal</span></span>
+    </a>
+    <div class="nav-links">
+      <a href="book.html">New booking</a>
+      <a class="btn btn-dark btn-sm" href="index.html">Home</a>
+    </div>
+  </div>
+</nav>
+
+<section class="section">
+  <div class="wrap">
+    <div class="board-head">
+      <div>
+        <p class="eyebrow rv">Staff board</p>
+        <h1 class="rv" style="--i:1; font-size: clamp(2rem, 5vw, 3rem)">Today at the shop.</h1>
+      </div>
+      <div class="field rv" style="--i:2; margin: 0; min-width: 200px">
+        <label for="board-date">Day</label>
+        <select id="board-date"></select>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi rv"><b id="kpi-sales">Rs 0</b><span>Sales today (completed)</span></div>
+      <div class="kpi rv" style="--i:1"><b id="kpi-booked">0</b><span>Appointments</span></div>
+      <div class="kpi rv" style="--i:2"><b id="kpi-queue">0</b><span>Walk-ins waiting</span></div>
+      <div class="kpi rv" style="--i:3"><b id="kpi-wait">0 min</b><span>Estimated wait for a walk-in</span></div>
+    </div>
+
+    <div class="grid-2" style="align-items: start">
+      <div class="panel rv">
+        <h2 style="font-size: 1.4rem">Appointments</h2>
+        <p class="small muted">Tap a status button to move a booking along: booked → arrived → in chair → done. Mark no-show when the client doesn't turn up.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Client</th><th>Barber</th><th>Service</th><th>Status</th><th></th></tr></thead>
+            <tbody id="appt-body"></tbody>
+          </table>
+        </div>
+        <p class="small muted" id="appt-empty" hidden>No appointments on this day yet — new bookings appear here automatically.</p>
+      </div>
+
+      <div>
+        <div class="panel rv" style="--i:1; margin-bottom: 18px">
+          <h2 style="font-size: 1.4rem">Walk-in queue</h2>
+          <p class="small muted">Call the next person when a chair frees up. The wait shown to guests updates itself.</p>
+          <div id="queue-list"></div>
+          <p class="small muted" id="queue-empty" hidden>Nobody in the queue right now.</p>
+        </div>
+        <div class="panel rv" style="--i:2">
+          <h2 style="font-size: 1.4rem">Add a walk-in</h2>
+          <form id="walkin-form">
+            <div class="field">
+              <label for="walkin-name">Name</label>
+              <input id="walkin-name" type="text" placeholder="e.g. Imran Shah" required minlength="2">
+            </div>
+            <div class="field">
+              <label>Service</label>
+              <div class="chips" id="walkin-services"></div>
+            </div>
+            <button class="btn btn-accent" type="submit">Add to queue</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <h3>Sharp Cut Barber Studio</h3>
+      <p>Main Bazaar Road, Sahiwal<br>Open daily 10:00–21:00<br>0325-5550100</p>
+    </div>
+    <div>
+      <h3>For the shop</h3>
+      <p><a href="book.html">Book a chair</a><br><a href="index.html">Home</a></p>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/store.js"></script>
+<script src="js/queue.js"></script>
+</body>
+</html>
