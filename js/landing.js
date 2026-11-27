@@ -96,3 +96,33 @@ document.getElementById('queue-line').textContent = waiting.length
 
 /* Observe the cards added above */
 document.querySelectorAll('.rv:not(.in)').forEach(function (el) { io.observe(el); });
+
+/* Scroll progress + photo parallax */
+(function scrollFx() {
+  var bar = document.getElementById('scroll-progress');
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var nodes = Array.prototype.slice.call(document.querySelectorAll('[data-parallax]'));
+  var ticking = false;
+  function update() {
+    var y = window.scrollY || 0;
+    if (bar) {
+      var h = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.transform = 'scaleX(' + (h > 0 ? y / h : 0) + ')';
+    }
+    if (!reduced) {
+      var vh = window.innerHeight;
+      nodes.forEach(function (n) {
+        var r = n.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > vh) return;
+        var speed = Number(n.dataset.parallax) || 0.05;
+        var centre = (r.top + r.height / 2 - vh / 2) / vh;
+        n.style.transform = 'scale(1.12) translateY(' + (centre * speed * -220) + 'px)';
+      });
+    }
+    ticking = false;
+  }
+  window.addEventListener('scroll', function () {
+    if (!ticking) { ticking = true; requestAnimationFrame(update); }
+  }, { passive: true });
+  update();
+})();
