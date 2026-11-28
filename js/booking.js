@@ -3,10 +3,17 @@
 
 var state = loadState();
 var map = servicesMap(state);
+var openMin = toMin((state.settings && state.settings.open) || '10:00');
+var closeMin = toMin((state.settings && state.settings.close) || '21:00');
 var selectedServices = ['s1'];
 var selectedBarber = 'any';
 var selectedDate = todayStr();
 var selectedSlot = null;
+
+/* Opening hours come from the shop settings. */
+document.querySelectorAll('[data-hours]').forEach(function (el) {
+  el.textContent = 'Open daily ' + toHHMM(openMin) + '–' + toHHMM(closeMin);
+});
 
 var nav = document.getElementById('nav');
 var sentinel = document.createElement('div');
@@ -76,10 +83,10 @@ function renderSlots() {
   var barbers = selectedBarber === 'any' ? state.barbers : [barberById(state, selectedBarber)];
   var free = {};
   barbers.forEach(function (b) {
-    availableSlots(state.appointments, b.id, selectedDate, dur).forEach(function (s) { free[s] = true; });
+    availableSlots(state.appointments, b.id, selectedDate, dur, openMin, closeMin).forEach(function (s) { free[s] = true; });
   });
   var all = [];
-  for (var t = OPEN_MIN; t + dur <= CLOSE_MIN; t += SLOT_MIN) all.push(toHHMM(t));
+  for (var t = openMin; t + dur <= closeMin; t += SLOT_MIN) all.push(toHHMM(t));
   note.textContent = '(' + dur + ' min service — only free times shown)';
   if (!all.length) {
     grid.innerHTML = '<p class="muted">This service does not fit in the day — try a shorter one.</p>';

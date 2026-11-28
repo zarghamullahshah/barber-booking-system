@@ -53,10 +53,14 @@ function hasConflict(bookings, barberId, date, startMin, duration) {
 
 /* Free start times (HH:MM) for one barber on one date, for a service of
    the given duration. A start is free when the whole service finishes
-   by closing time and conflicts with nothing already booked. */
-function availableSlots(bookings, barberId, date, duration) {
+   by closing time and conflicts with nothing already booked. openMin /
+   closeMin default to the shop's standard hours; the manager can change
+   them in settings and the booking page passes the stored hours. */
+function availableSlots(bookings, barberId, date, duration, openMin, closeMin) {
+  var open = (typeof openMin === 'number') ? openMin : OPEN_MIN;
+  var close = (typeof closeMin === 'number') ? closeMin : CLOSE_MIN;
   var out = [];
-  for (var t = OPEN_MIN; t + duration <= CLOSE_MIN; t += SLOT_MIN) {
+  for (var t = open; t + duration <= close; t += SLOT_MIN) {
     if (!hasConflict(bookings, barberId, date, t, duration)) out.push(toHHMM(t));
   }
   return out;
@@ -102,6 +106,80 @@ function daySales(appointments, queue, servicesById, date) {
 
 function formatRs(n) { return 'Rs ' + Number(n).toLocaleString('en-PK'); }
 
+/* ---- Owner earnings ----
+   Completed work only: appointments with status 'done' and walk-ins
+   with status 'done'. A walk-in has no barber, so it is reported
+   under 'Walk-ins' rather than against a chair. */
+function completedWork(appointments, queue, servicesById, startDate, endDate) {
+  var out = [];
+  function priceOf(serviceIds) {
+    return serviceTotal(serviceIds.map(function (id) { return servicesById[id]; }).filter(Boolean));
+  }
+  appointments.forEach(function (b) {
+    if (b.status === 'done' && b.date >= startDate && b.date <= endDate) {
+      out.push({ date: b.date, barberId: b.barberId, serviceIds: b.serviceIds.slice(), total: priceOf(b.serviceIds) });
+    }
+  });
+  queue.forEach(function (q) {
+    if (q.status === 'done' && q.date >= startDate && q.date <= endDate) {
+      out.push({ date: q.date, barberId: null, serviceIds: q.serviceIds.slice(), total: priceOf(q.serviceIds) });
+    }
+  });
+  return out;
+}
+
+/* [{date, total, jobs}] for the last `days` days ending endDateStr
+   (default today), oldest first; days with no completed work read 0. */
+function earningsByDay(appointments, queue, servicesById, days, endDateStr) {
+  var end = endDateStr || todayStr();
+  var out = [];
+  for (var i = days - 1; i >= 0; i--) {
+    var d = addDaysStr(end, -i);
+    var work = completedWork(appointments, queue, servicesById, d, d);
+    out.push({
+      date: d,
+      total: work.reduce(function (s, w) { return s + w.total; }, 0),
+      jobs: work.length
+    });
+  }
+  return out;
+}
+
+/* [{barberId, name, total, jobs}] best first, over a date range.
+   Walk-ins are one row of their own. */
+function earningsByBarber(appointments, queue, servicesById, barbers, startDate, endDate) {
+  var work = completedWork(appointments, queue, servicesById, startDate, endDate);
+  var names = {};
+  barbers.forEach(function (b) { names[b.id] = b.name; });
+  var totals = {};
+  work.forEach(function (w) {
+    var key = w.barberId || 'walk-in';
+    if (!totals[key]) totals[key] = { barberId: w.barberId, name: w.barberId ? names[w.barberId] || '—' : 'Walk-ins', total: 0, jobs: 0 };
+    totals[key].total += w.total;
+    totals[key].jobs += 1;
+  });
+  return Object.keys(totals).map(function (k) { return totals[k]; })
+    .sort(function (a, b) { return b.total - a.total; });
+}
+
+/* [{serviceId, name, total, count}] best first, over a date range.
+   A combined booking credits each of its services separately. */
+function earningsByService(appointments, queue, servicesById, startDate, endDate) {
+  var work = completedWork(appointments, queue, servicesById, startDate, endDate);
+  var totals = {};
+  work.forEach(function (w) {
+    w.serviceIds.forEach(function (id) {
+      var s = servicesById[id];
+      if (!s) return;
+      if (!totals[id]) totals[id] = { serviceId: id, name: s.name, total: 0, count: 0 };
+      totals[id].total += s.price;
+      totals[id].count += 1;
+    });
+  });
+  return Object.keys(totals).map(function (k) { return totals[k]; })
+    .sort(function (a, b) { return b.total - a.total; });
+}
+
 function todayStr() {
   var d = new Date();
   return d.getFullYear() + '-' +
@@ -120,21 +198,21 @@ function addDaysStr(dateStr, n) {
 /* ================= Seed data ================= */
 
 var SERVICES = [
-  { id: 's1', name: 'Haircut', duration: 30, price: 300, desc: 'Classic cut, wash and style' },
-  { id: 's2', name: 'Beard Trim', duration: 15, price: 150, desc: 'Shape, line-up and oil finish' },
-  { id: 's3', name: 'Hot Towel Shave', duration: 30, price: 250, desc: 'Traditional cut-throat shave' },
-  { id: 's4', name: 'Haircut + Beard', duration: 45, price: 400, desc: 'Full service, best value' },
-  { id: 's5', name: 'Hair Colour', duration: 45, price: 800, desc: 'Colour, wash and style' },
-  { id: 's6', name: 'Facial', duration: 30, price: 600, desc: 'Deep cleanse and massage' },
-  { id: 's7', name: 'Kids Haircut', duration: 25, price: 200, desc: 'Patient cut for under-12s' },
-  { id: 's8', name: 'Head Massage', duration: 20, price: 200, desc: 'Relaxing champi massage' }
+  { id: 's1', name: 'Haircut', duration: 30, price: 300, desc: 'Classic cut, wash and style', photo: 'assets/service-haircut.jpg' },
+  { id: 's2', name: 'Beard Trim', duration: 15, price: 150, desc: 'Shape, line-up and oil finish', photo: 'assets/service-beard.jpg' },
+  { id: 's3', name: 'Hot Towel Shave', duration: 30, price: 250, desc: 'Traditional cut-throat shave', photo: 'assets/service-shave.jpg' },
+  { id: 's4', name: 'Haircut + Beard', duration: 45, price: 400, desc: 'Full service, best value', photo: 'assets/service-combo.jpg' },
+  { id: 's5', name: 'Hair Colour', duration: 45, price: 800, desc: 'Colour, wash and style', photo: 'assets/service-colour.jpg' },
+  { id: 's6', name: 'Facial', duration: 30, price: 600, desc: 'Deep cleanse and massage', photo: 'assets/service-facial.jpg' },
+  { id: 's7', name: 'Kids Haircut', duration: 25, price: 200, desc: 'Patient cut for under-12s', photo: 'assets/service-kids.jpg' },
+  { id: 's8', name: 'Head Massage', duration: 20, price: 200, desc: 'Relaxing champi massage', photo: 'assets/service-massage.png' }
 ];
 
 var BARBERS = [
-  { id: 'b1', name: 'Ahmed Raza', role: 'Master Barber', rating: 4.9, jobs: 1240, speciality: 'Classic cuts & fades' },
-  { id: 'b2', name: 'Bilal Hussain', role: 'Senior Barber', rating: 4.8, jobs: 980, speciality: 'Skin fades & styling' },
-  { id: 'b3', name: 'Usman Ghani', role: 'Beard Specialist', rating: 4.9, jobs: 860, speciality: 'Beard sculpting & shaves' },
-  { id: 'b4', name: 'Hassan Ali', role: 'Barber', rating: 4.7, jobs: 420, speciality: 'Kids cuts & colour' }
+  { id: 'b1', name: 'Ahmed Raza', role: 'Master Barber', speciality: 'Classic cuts & fades', photo: 'assets/barber-b1.jpg' },
+  { id: 'b2', name: 'Bilal Hussain', role: 'Senior Barber', speciality: 'Skin fades & styling', photo: 'assets/barber-b2.jpg' },
+  { id: 'b3', name: 'Usman Ghani', role: 'Beard Specialist', speciality: 'Beard sculpting & shaves', photo: 'assets/barber-b3.jpg' },
+  { id: 'b4', name: 'Hassan Ali', role: 'Barber', speciality: 'Kids cuts & colour', photo: 'assets/barber-b4.jpg' }
 ];
 
 /* ================= State ================= */
@@ -203,6 +281,230 @@ function queueOn(state, date) {
   return state.queue.filter(function (q) { return q.date === date; });
 }
 
+/* ================= Management helpers (unit-tested) =================
+   The manager editor uses these. They mutate the passed state (the
+   caller saves it) and return { ok, error? } so the page can say why
+   a change was refused instead of failing silently. */
+
+function nextId(prefix, items) {
+  var max = 0;
+  items.forEach(function (it) {
+    var m = /^([a-z]+)(\d+)$/.exec(String(it.id || ''));
+    if (m && m[1] === prefix) max = Math.max(max, Number(m[2]));
+  });
+  return prefix + (max + 1);
+}
+
+function isHHMM(v) {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || ''));
+}
+
+function validateServiceFields(f) {
+  if (!f || !String(f.name || '').trim()) return 'Give the service a name.';
+  var dur = Number(f.duration);
+  if (!Number.isFinite(dur) || dur < 1 || dur > 240 || Math.floor(dur) !== dur) return 'Duration must be a whole number of minutes, 1–240.';
+  var price = Number(f.price);
+  if (!Number.isFinite(price) || price < 0) return 'Price must be Rs 0 or more.';
+  return null;
+}
+
+function addService(state, fields) {
+  var err = validateServiceFields(fields);
+  if (err) return { ok: false, error: err };
+  var s = {
+    id: nextId('s', state.services),
+    name: String(fields.name).trim(),
+    duration: Number(fields.duration),
+    price: Number(fields.price),
+    desc: String(fields.desc || '').trim(),
+    photo: String(fields.photo || '').trim()
+  };
+  state.services.push(s);
+  return { ok: true, service: s };
+}
+
+function updateService(state, id, fields) {
+  var s = serviceById(state, id);
+  if (!s) return { ok: false, error: 'That service no longer exists.' };
+  var merged = {
+    name: fields.name !== undefined ? fields.name : s.name,
+    duration: fields.duration !== undefined ? fields.duration : s.duration,
+    price: fields.price !== undefined ? fields.price : s.price,
+    desc: fields.desc !== undefined ? fields.desc : s.desc,
+    photo: fields.photo !== undefined ? fields.photo : s.photo
+  };
+  var err = validateServiceFields(merged);
+  if (err) return { ok: false, error: err };
+  s.name = String(merged.name).trim();
+  s.duration = Number(merged.duration);
+  s.price = Number(merged.price);
+  s.desc = String(merged.desc || '').trim();
+  s.photo = String(merged.photo || '').trim();
+  return { ok: true, service: s };
+}
+
+function serviceInUse(state, id) {
+  var live = state.appointments.some(function (b) {
+    return b.serviceIds.indexOf(id) !== -1 &&
+      (b.status === 'booked' || b.status === 'arrived' || b.status === 'in-chair');
+  });
+  if (live) return true;
+  return state.queue.some(function (q) {
+    return q.serviceIds.indexOf(id) !== -1 && (q.status === 'waiting' || q.status === 'in-chair');
+  });
+}
+
+function deleteService(state, id) {
+  var s = serviceById(state, id);
+  if (!s) return { ok: false, error: 'That service no longer exists.' };
+  if (serviceInUse(state, id)) return { ok: false, error: 'Still on live bookings or in the queue — finish or cancel those first.' };
+  state.services = state.services.filter(function (x) { return x.id !== id; });
+  return { ok: true };
+}
+
+function validateBarberFields(f) {
+  if (!f || !String(f.name || '').trim()) return 'Give the barber a name.';
+  if (!String(f.role || '').trim()) return 'Give the barber a role (e.g. Senior Barber).';
+  return null;
+}
+
+function addBarber(state, fields) {
+  var err = validateBarberFields(fields);
+  if (err) return { ok: false, error: err };
+  var b = {
+    id: nextId('b', state.barbers),
+    name: String(fields.name).trim(),
+    role: String(fields.role).trim(),
+    speciality: String(fields.speciality || '').trim(),
+    photo: String(fields.photo || '').trim()
+  };
+  state.barbers.push(b);
+  return { ok: true, barber: b };
+}
+
+function updateBarber(state, id, fields) {
+  var b = barberById(state, id);
+  if (!b) return { ok: false, error: 'That barber no longer exists.' };
+  var merged = {
+    name: fields.name !== undefined ? fields.name : b.name,
+    role: fields.role !== undefined ? fields.role : b.role,
+    speciality: fields.speciality !== undefined ? fields.speciality : b.speciality,
+    photo: fields.photo !== undefined ? fields.photo : b.photo
+  };
+  var err = validateBarberFields(merged);
+  if (err) return { ok: false, error: err };
+  b.name = String(merged.name).trim();
+  b.role = String(merged.role).trim();
+  b.speciality = String(merged.speciality || '').trim();
+  b.photo = String(merged.photo || '').trim();
+  return { ok: true, barber: b };
+}
+
+function deleteBarber(state, id) {
+  var b = barberById(state, id);
+  if (!b) return { ok: false, error: 'That barber no longer exists.' };
+  var busy = state.appointments.some(function (a) {
+    return a.barberId === id && (a.status === 'booked' || a.status === 'arrived' || a.status === 'in-chair');
+  });
+  if (busy) return { ok: false, error: 'Still has live bookings — move or cancel those first.' };
+  state.barbers = state.barbers.filter(function (x) { return x.id !== id; });
+  return { ok: true };
+}
+
+function validateSettingsFields(f) {
+  if (f.open !== undefined && !isHHMM(f.open)) return 'Opening time must be HH:MM, e.g. 10:00.';
+  if (f.close !== undefined && !isHHMM(f.close)) return 'Closing time must be HH:MM, e.g. 21:00.';
+  if (f.open !== undefined && f.close !== undefined && toMin(f.open) >= toMin(f.close)) return 'Opening time must be before closing time.';
+  if (f.name !== undefined && !String(f.name).trim()) return 'The shop needs a name.';
+  if (f.phone !== undefined && !String(f.phone).trim()) return 'The shop needs a phone number.';
+  return null;
+}
+
+function updateSettings(state, fields) {
+  if (!state.settings) state.settings = { name: '', city: '', phone: '', open: '10:00', close: '21:00' };
+  var merged = {
+    name: fields.name !== undefined ? fields.name : state.settings.name,
+    city: fields.city !== undefined ? fields.city : state.settings.city,
+    phone: fields.phone !== undefined ? fields.phone : state.settings.phone,
+    open: fields.open !== undefined ? fields.open : state.settings.open,
+    close: fields.close !== undefined ? fields.close : state.settings.close
+  };
+  var err = validateSettingsFields(merged);
+  if (err) return { ok: false, error: err };
+  state.settings.name = String(merged.name).trim();
+  state.settings.city = String(merged.city || '').trim();
+  state.settings.phone = String(merged.phone).trim();
+  state.settings.open = String(merged.open);
+  state.settings.close = String(merged.close);
+  return { ok: true, settings: state.settings };
+}
+
+/* Find bookings by reference (SC-1042) or by phone, partial matches
+   allowed. Phone matching needs at least 4 digits so a short query
+   does not match every number. Newest first. */
+function searchAppointments(state, query) {
+  var q = String(query || '').trim();
+  if (!q) return [];
+  var qLower = q.toLowerCase();
+  var qDigits = q.replace(/\D/g, '');
+  return state.appointments.filter(function (b) {
+    if (b.ref.toLowerCase().indexOf(qLower) !== -1) return true;
+    if (qDigits.length >= 4) {
+      var phoneDigits = String(b.phone || '').replace(/\D/g, '');
+      if (phoneDigits.indexOf(qDigits) !== -1) return true;
+    }
+    return false;
+  }).sort(function (a, b) {
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return b.startMin - a.startMin;
+  });
+}
+
+/* Legal status moves. Terminal states (done, no-show, cancelled) move
+   nowhere; cancelling frees the slot because hasConflict ignores it. */
+var NEXT_APPOINTMENT_STATUS = {
+  booked: ['arrived', 'no-show', 'cancelled'],
+  arrived: ['in-chair', 'no-show'],
+  'in-chair': ['done'],
+  done: [],
+  'no-show': [],
+  cancelled: []
+};
+
+function setAppointmentStatus(state, id, status) {
+  var b = state.appointments.find(function (a) { return a.id === id; });
+  if (!b) return { ok: false, error: 'That booking no longer exists.' };
+  var allowed = NEXT_APPOINTMENT_STATUS[b.status] || [];
+  if (allowed.indexOf(status) === -1) {
+    return { ok: false, error: 'Cannot move a ' + b.status + ' booking to ' + status + '.' };
+  }
+  b.status = status;
+  return { ok: true, appointment: b };
+}
+
+/* Chair board for the manager dashboard: is each barber busy right now,
+   who is in the chair, and what is next. nowMin is minutes from
+   midnight; a booked slot that has started counts as busy. */
+function chairStatus(state, date, nowMin) {
+  return state.barbers.map(function (barber) {
+    var todays = state.appointments.filter(function (b) {
+      return b.barberId === barber.id && b.date === date && b.status !== 'cancelled' && b.status !== 'no-show';
+    }).sort(function (a, b) { return a.startMin - b.startMin; });
+    var current = null;
+    var next = null;
+    todays.forEach(function (b) {
+      if (b.status === 'done') return;
+      if (!current && (b.status === 'in-chair' || b.status === 'arrived' ||
+          (b.status === 'booked' && nowMin >= b.startMin && nowMin < b.startMin + b.duration))) {
+        current = b;
+      } else if (!next && b.status === 'booked' && b.startMin > nowMin) {
+        next = b;
+      }
+    });
+    return { barberId: barber.id, name: barber.name, status: current ? 'busy' : 'free', current: current, next: next };
+  });
+}
+
 /* Node export for the logic tests; harmless in the browser. */
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
@@ -214,8 +516,15 @@ if (typeof module !== 'undefined' && module.exports) {
     hasConflict: hasConflict, availableSlots: availableSlots,
     firstAvailableBarber: firstAvailableBarber, newBookingRef: newBookingRef,
     queueWaitMinutes: queueWaitMinutes, daySales: daySales,
+    completedWork: completedWork, earningsByDay: earningsByDay,
+    earningsByBarber: earningsByBarber, earningsByService: earningsByService,
     formatRs: formatRs, todayStr: todayStr, addDaysStr: addDaysStr,
     seedState: seedState, serviceById: serviceById, barberById: barberById,
-    servicesMap: servicesMap, appointmentsOn: appointmentsOn, queueOn: queueOn
+    servicesMap: servicesMap, appointmentsOn: appointmentsOn, queueOn: queueOn,
+    nextId: nextId, isHHMM: isHHMM,
+    addService: addService, updateService: updateService, deleteService: deleteService,
+    addBarber: addBarber, updateBarber: updateBarber, deleteBarber: deleteBarber,
+    updateSettings: updateSettings, searchAppointments: searchAppointments,
+    setAppointmentStatus: setAppointmentStatus, chairStatus: chairStatus
   };
 }

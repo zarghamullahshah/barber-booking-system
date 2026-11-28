@@ -120,3 +120,178 @@ test('addDaysStr rolls over month end', () => {
   assert.equal(S.addDaysStr('2026-11-30', 1), '2026-12-01');
   assert.equal(S.addDaysStr('2026-11-26', 7), '2026-12-03');
 });
+
+test('completedWork counts only finished jobs in the date range', () => {
+  const appts = [
+    { date: '2026-11-27', barberId: 'b1', serviceIds: ['s1'], status: 'done' },       // 300
+    { date: '2026-11-27', barberId: 'b1', serviceIds: ['s4'], status: 'booked' },     // not done
+    { date: '2026-11-28', barberId: 'b1', serviceIds: ['s1'], status: 'done' }        // other day
+  ];
+  const queue = [
+    { date: '2026-11-27', serviceIds: ['s2'], status: 'done' },   // 150, walk-in
+    { date: '2026-11-27', serviceIds: ['s1'], status: 'left' }    // left, not done
+  ];
+  const work = S.completedWork(appts, queue, servicesById, '2026-11-27', '2026-11-27');
+  assert.equal(work.length, 2);
+  assert.equal(work.reduce((s, w) => s + w.total, 0), 450);
+  assert.equal(work[1].barberId, null);
+});
+
+test('earningsByDay totals completed work only, every day present', () => {
+  const appts = [
+    { date: '2026-11-26', barberId: 'b1', serviceIds: ['s1'], status: 'done' },
+    { date: '2026-11-26', barberId: 'b2', serviceIds: ['s4'], status: 'done' },
+    { date: '2026-11-24', barberId: 'b1', serviceIds: ['s1'], status: 'done' }
+  ];
+  const days = S.earningsByDay(appts, [], servicesById, 3, '2026-11-26');
+  assert.deepEqual(days.map((d) => d.date), ['2026-11-24', '2026-11-25', '2026-11-26']);
+  assert.deepEqual(days.map((d) => d.total), [300, 0, 700]);
+  assert.deepEqual(days.map((d) => d.jobs), [1, 0, 2]);
+});
+
+test('earningsByBarber splits by barber and groups walk-ins', () => {
+  const appts = [
+    { date: '2026-11-27', barberId: 'b1', serviceIds: ['s1'], status: 'done' }, // 300
+    { date: '2026-11-27', barberId: 'b1', serviceIds: ['s4'], status: 'done' }, // 400
+    { date: '2026-11-27', barberId: 'b2', serviceIds: ['s2'], status: 'done' }  // 150
+  ];
+  const queue = [
+    { date: '2026-11-27', serviceIds: ['s1'], status: 'done' } // 300, walk-in
+  ];
+  const rows = S.earningsByBarber(appts, queue, servicesById, S.BARBERS, '2026-11-27', '2026-11-27');
+  assert.equal(rows[0].name, 'Ahmed Raza');
+  assert.equal(rows[0].total, 700);
+  assert.equal(rows[0].jobs, 2);
+  const walkins = rows.find((r) => r.barberId === null);
+  assert.equal(walkins.name, 'Walk-ins');
+  assert.equal(walkins.total, 300);
+  assert.equal(S.earningsByBarber([], [], servicesById, S.BARBERS, '2026-11-27', '2026-11-27').length, 0);
+});
+
+test('earningsByService credits each service in a combined booking', () => {
+  const appts = [
+    { date: '2026-11-27', barberId: 'b1', serviceIds: ['s1', 's2'], status: 'done' }, // 300 + 150
+    { date: '2026-11-27', barberId: 'b2', serviceIds: ['s1'], status: 'done' }        // 300
+  ];
+  const rows = S.earningsByService(appts, [], servicesById, '2026-11-27', '2026-11-27');
+  assert.equal(rows[0].name, 'Haircut');
+  assert.equal(rows[0].total, 600);
+  assert.equal(rows[0].count, 2);
+  assert.equal(rows.find((r) => r.name === 'Beard Trim').total, 150);
+});
+
+test('seed services and barbers carry a local photo, no invented ratings', () => {
+  S.SERVICES.forEach((s) => {
+    assert.ok(s.photo.startsWith('assets/'), s.id + ' has a local photo');
+  });
+  S.BARBERS.forEach((b) => {
+    assert.ok(b.photo.startsWith('assets/'), b.id + ' has a local photo');
+    assert.equal(b.rating, undefined);
+    assert.equal(b.jobs, undefined);
+  });
+});
+
+test('availableSlots respects the hours it is given', () => {
+  const slots = S.availableSlots([], 'b1', '2026-11-27', 30, 600, 720);
+  assert.deepEqual(slots, ['10:00', '10:30', '11:00', '11:30']);
+  assert.ok(!S.availableSlots([], 'b1', '2026-11-27', 30).includes('09:30'));
+});
+
+test('addService validates and numbers the new service', () => {
+  const st = S.seedState();
+  assert.equal(S.addService(st, { name: '', duration: 30, price: 100 }).ok, false);
+  assert.equal(S.addService(st, { name: 'Trim', duration: 0, price: 100 }).ok, false);
+  assert.equal(S.addService(st, { name: 'Trim', duration: 30, price: -5 }).ok, false);
+  const r = S.addService(st, { name: 'Grey Coverage', duration: 40, price: 500, desc: 'Root touch-up' });
+  assert.equal(r.ok, true);
+  assert.equal(r.service.id, 's9');
+  assert.equal(st.services.length, 9);
+});
+
+test('updateService changes a price, rejects bad values', () => {
+  const st = S.seedState();
+  assert.equal(S.updateService(st, 's1', { price: 350 }).ok, true);
+  assert.equal(S.serviceById(st, 's1').price, 350);
+  assert.equal(S.updateService(st, 's1', { duration: 999 }).ok, false);
+  assert.equal(S.updateService(st, 's99', { price: 1 }).ok, false);
+});
+
+test('deleteService is blocked while the service is on live bookings', () => {
+  const st = S.seedState();
+  // s1 is on a3, a booked appointment today
+  assert.equal(S.deleteService(st, 's1').ok, false);
+  // s5 is only on a5, also booked today — cancel it first, then delete works
+  S.setAppointmentStatus(st, 'a5', 'cancelled');
+  assert.equal(S.deleteService(st, 's5').ok, true);
+  assert.equal(st.services.length, 7);
+  // a done appointment alone does not block a delete (history only)
+  const st2 = S.seedState();
+  st2.appointments = st2.appointments.filter((a) => a.status === 'done');
+  st2.queue = [];
+  assert.equal(S.deleteService(st2, 's1').ok, true);
+});
+
+test('barber CRUD: add, rename, delete blocked while booked', () => {
+  const st = S.seedState();
+  assert.equal(S.addBarber(st, { name: '', role: 'Barber' }).ok, false);
+  const r = S.addBarber(st, { name: 'Zain Abbas', role: 'Junior Barber', speciality: 'Fades' });
+  assert.equal(r.ok, true);
+  assert.equal(r.barber.id, 'b5');
+  assert.equal(S.updateBarber(st, 'b5', { role: 'Senior Barber' }).service, undefined);
+  assert.equal(S.barberById(st, 'b5').role, 'Senior Barber');
+  assert.equal(S.deleteBarber(st, 'b1').ok, false); // b1 has booked appointments
+  assert.equal(S.deleteBarber(st, 'b5').ok, true);
+});
+
+test('updateSettings rejects a closing time before opening', () => {
+  const st = S.seedState();
+  assert.equal(S.updateSettings(st, { open: '21:00', close: '10:00' }).ok, false);
+  assert.equal(S.updateSettings(st, { open: '9:00' }).ok, false);
+  const r = S.updateSettings(st, { open: '09:00', close: '20:00' });
+  assert.equal(r.ok, true);
+  assert.equal(st.settings.open, '09:00');
+  assert.equal(st.settings.close, '20:00');
+});
+
+test('searchAppointments finds by reference or phone', () => {
+  const st = S.seedState();
+  const byRef = S.searchAppointments(st, 'SC-1042');
+  assert.equal(byRef.length, 1);
+  assert.equal(byRef[0].name, 'Zain Malik');
+  const byPhone = S.searchAppointments(st, '0321-5550142');
+  assert.equal(byPhone.length, 1);
+  assert.equal(byPhone[0].ref, 'SC-1042');
+  assert.equal(S.searchAppointments(st, '55501').length, 6); // all seed phones share it
+  assert.equal(S.searchAppointments(st, '').length, 0);
+  assert.equal(S.searchAppointments(st, 'nobody').length, 0);
+});
+
+test('setAppointmentStatus only allows the next step', () => {
+  const st = S.seedState();
+  assert.equal(S.setAppointmentStatus(st, 'a3', 'arrived').ok, true);
+  assert.equal(S.setAppointmentStatus(st, 'a3', 'done').ok, false); // must pass in-chair
+  assert.equal(S.setAppointmentStatus(st, 'a3', 'in-chair').ok, true);
+  assert.equal(S.setAppointmentStatus(st, 'a3', 'done').ok, true);
+  assert.equal(S.setAppointmentStatus(st, 'a3', 'cancelled').ok, false); // done is terminal
+  assert.equal(S.setAppointmentStatus(st, 'a4', 'cancelled').ok, true);
+  assert.equal(S.setAppointmentStatus(st, 'a99', 'done').ok, false);
+});
+
+test('chairStatus marks busy chairs and the next booking', () => {
+  const st = S.seedState();
+  st.appointments = [
+    { id: 'x1', ref: 'SC-1', name: 'A', phone: '1', barberId: 'b1', serviceIds: ['s1'], date: '2026-11-27', startMin: 600, duration: 30, status: 'booked' },
+    { id: 'x2', ref: 'SC-2', name: 'B', phone: '2', barberId: 'b2', serviceIds: ['s1'], date: '2026-11-27', startMin: 600, duration: 30, status: 'in-chair' },
+    { id: 'x3', ref: 'SC-3', name: 'C', phone: '3', barberId: 'b3', serviceIds: ['s1'], date: '2026-11-27', startMin: 720, duration: 30, status: 'booked' }
+  ];
+  const chairs = S.chairStatus(st, '2026-11-27', 615);
+  const byId = {};
+  chairs.forEach((c) => { byId[c.barberId] = c; });
+  assert.equal(byId.b1.status, 'busy'); // booked slot has started
+  assert.equal(byId.b1.current.name, 'A');
+  assert.equal(byId.b2.status, 'busy');
+  assert.equal(byId.b3.status, 'free');
+  assert.equal(byId.b3.next.name, 'C');
+  assert.equal(byId.b4.status, 'free');
+  assert.equal(byId.b4.next, null);
+});

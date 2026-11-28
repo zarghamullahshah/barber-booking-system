@@ -5,6 +5,12 @@ var state = loadState();
 var map = servicesMap(state);
 var boardDate = todayStr();
 
+/* Opening hours come from the shop settings. */
+document.querySelectorAll('[data-hours]').forEach(function (el) {
+  var s = state.settings || {};
+  el.textContent = 'Open daily ' + (s.open || '10:00') + '–' + (s.close || '21:00');
+});
+
 var nav = document.getElementById('nav');
 var sentinel = document.createElement('div');
 sentinel.style.cssText = 'position:absolute;top:24px;height:1px;width:1px';
@@ -20,14 +26,7 @@ var io = new IntersectionObserver(function (es) {
 }, { threshold: .15, rootMargin: '0px 0px -8% 0px' });
 document.querySelectorAll('.rv').forEach(function (el) { io.observe(el); });
 
-var toastEl = document.getElementById('toast');
-var toastTimer = null;
-function toast(msg) {
-  toastEl.textContent = msg;
-  toastEl.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2600);
-}
+/* toast() comes from js/manager-common.js. */
 
 /* Date select: yesterday .. +6 days */
 var dateEl = document.getElementById('board-date');
