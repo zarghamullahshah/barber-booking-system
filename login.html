@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff login — Sharp Cut Barber Studio</title>
+<meta name="description" content="Staff login for Sharp Cut Barber Studio — the manager's dashboard and the barbers' board.">
+<link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+
+<div class="login-wrap">
+  <div class="login-art" aria-hidden="true">
+    <img class="bg" src="assets/interior.jpg" alt="">
+    <div class="login-art-copy">
+      <h2>One shop.<br>Two workspaces.</h2>
+      <p>The manager runs the business, the barbers run the chairs — and every screen reads the same live bookings.</p>
+    </div>
+  </div>
+
+  <div class="login-panel">
+    <form class="login-card" id="login-form" novalidate>
+      <div class="brand-row">
+        <span class="brand-mark">S</span>
+        <span><strong>Sharp Cut</strong><small>Staff login</small></span>
+      </div>
+      <h1>Who's on shift?</h1>
+      <p class="sub">Pick your role, add your name and your PIN. You'll land in your own workspace — bookings, queue and earnings stay in sync.</p>
+
+      <div class="role-grid" id="role-grid">
+        <button type="button" class="role-card" data-role="manager">
+          <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          <strong>Manager</strong><small>Dashboard, bookings, services &amp; earnings</small>
+        </button>
+        <button type="button" class="role-card" data-role="barber">
+          <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 2.4-1.2 4.2-2.6 5.7-.9 1-1.4 2-1.4 3.3H9c0-1.3-.5-2.3-1.4-3.3C6.2 13.2 5 11.4 5 9a7 7 0 0 1 7-7zM9 20h6v2H9z"/></svg>
+          <strong>Barber</strong><small>Today's board — appointments &amp; queue</small>
+        </button>
+      </div>
+
+      <div class="login-error" id="login-error" role="alert"></div>
+
+      <div class="login-field">
+        <label for="staff-name">Your name</label>
+        <input id="staff-name" type="text" autocomplete="name" placeholder="e.g. Ahmed Raza">
+      </div>
+      <div class="login-field">
+        <label for="staff-pin">PIN</label>
+        <input id="staff-pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Your role PIN">
+      </div>
+
+      <button class="login-btn" type="submit">Enter my workspace</button>
+
+      <div class="login-hint">
+        <strong>Demo PINs</strong> (shown on purpose — this is a front-end demo):<br>
+        Manager <strong>1234</strong> · Barber <strong>2345</strong>
+      </div>
+
+      <a class="login-back" href="index.html">← Back to the website</a>
+    </form>
+  </div>
+</div>
+
+<script src="js/auth.js"></script>
+<script src="js/login.js"></script>
+</body>
+</html>

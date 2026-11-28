@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earnings — Sharp Cut Barber Studio (staff)</title>
+<meta name="description" content="Owner earnings report for Sharp Cut Barber Studio: revenue by day, by barber and by service, from completed work.">
+<link rel="stylesheet" href="css/main.css">
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body data-requires="manager">
+
+<nav class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">S</span>
+      <span><b>Sharp Cut</b><span>Barber Studio · Sahiwal</span></span>
+    </a>
+    <div class="nav-links">
+      <a href="book.html">New booking</a>
+      <a href="manager.html">Manager</a>
+      <a href="queue.html">Today's board</a>
+      <span class="small muted" id="staff-who"></span>
+      <button class="mini-btn" id="staff-logout" type="button">Log out</button>
+      <a class="btn btn-dark btn-sm" href="index.html">Home</a>
+    </div>
+  </div>
+</nav>
+
+<section class="section">
+  <div class="wrap">
+    <div class="board-head">
+      <div>
+        <p class="eyebrow rv">Owner report</p>
+        <h1 class="rv" style="--i:1; font-size: clamp(2rem, 5vw, 3rem)">What the shop earned.</h1>
+        <p class="lede rv" style="--i:2">Completed appointments and walk-ins only — no-shows and cancellations never count.</p>
+      </div>
+      <div class="field rv" style="--i:2; margin: 0; min-width: 200px">
+        <label for="earn-range">Range</label>
+        <select id="earn-range">
+          <option value="7" selected>Last 7 days</option>
+          <option value="14">Last 14 days</option>
+          <option value="30">Last 30 days</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi rv"><b id="kpi-revenue">Rs 0</b><span>Revenue in range</span></div>
+      <div class="kpi rv" style="--i:1"><b id="kpi-jobs">0</b><span>Jobs completed</span></div>
+      <div class="kpi rv" style="--i:2"><b id="kpi-ticket">Rs 0</b><span>Average ticket</span></div>
+      <div class="kpi rv" style="--i:3"><b id="kpi-best">—</b><span>Top earner</span></div>
+    </div>
+
+    <div class="panel rv">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap">
+        <h2 style="font-size: 1.4rem">Revenue by day</h2>
+        <button class="btn btn-ghost btn-sm" id="export-csv" type="button">Download CSV</button>
+      </div>
+      <p class="small muted">Completed work only — a day with no finished jobs shows an empty bar.</p>
+      <div class="bars" id="earn-bars"></div>
+    </div>
+
+    <div class="grid-2" style="align-items: start; margin-top: 18px">
+      <div class="panel rv">
+        <h2 style="font-size: 1.4rem">By barber</h2>
+        <p class="small muted">Walk-ins have no named barber, so they are one row of their own.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Barber</th><th>Jobs</th><th>Revenue</th><th>Share</th></tr></thead>
+            <tbody id="earn-barber-body"></tbody>
+          </table>
+        </div>
+        <p class="small muted" id="earn-barber-empty" hidden>No completed work in this range yet.</p>
+      </div>
+      <div class="panel rv" style="--i:1">
+        <h2 style="font-size: 1.4rem">By service</h2>
+        <p class="small muted">A combined booking credits each of its services separately.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Service</th><th>Sold</th><th>Revenue</th><th>Share</th></tr></thead>
+            <tbody id="earn-service-body"></tbody>
+          </table>
+        </div>
+        <p class="small muted" id="earn-service-empty" hidden>No completed work in this range yet.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <h3>Sharp Cut Barber Studio</h3>
+      <p>Main Bazaar Road, Sahiwal<br><span data-hours>Open daily 10:00–21:00</span><br>0325-5550100</p>
+    </div>
+    <div>
+      <h3>For the shop</h3>
+      <p><a href="manager.html">Manager dashboard</a><br><a href="queue.html">Today's board (staff)</a><br><a href="book.html">Book a chair</a><br><a href="index.html">Home</a></p>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/store.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/manager-common.js"></script>
+<script src="js/earnings.js"></script>
+</body>
+</html>
