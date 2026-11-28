@@ -1,8 +1,13 @@
-/* Sharp Cut — landing page: services, barbers, hero mockup, counters. */
+/* Sharp Cut — landing page: hero today-card, real stats, and keeping the
+   static service/barber cards in step with the store (the manager can
+   rename a service or change a price — the card text follows). */
 'use strict';
 
 var state = loadState();
 var map = servicesMap(state);
+var settings = state.settings || {};
+var openHour = settings.open || '10:00';
+var closeHour = settings.close || '21:00';
 
 /* Sticky nav */
 var nav = document.getElementById('nav');
@@ -42,26 +47,76 @@ var cio = new IntersectionObserver(function (es) {
 }, { threshold: .5 });
 document.querySelectorAll('.count').forEach(function (el) { cio.observe(el); });
 
-/* Services */
-document.getElementById('service-grid').innerHTML = state.services.map(function (s, i) {
-  return '<div class="card service-card rv" style="--i:' + (i % 3) + '">' +
-    '<div class="row"><h3>' + s.name + '</h3><span class="price">' + formatRs(s.price) + '</span></div>' +
-    '<p class="muted">' + s.desc + '</p>' +
-    '<span class="meta">' + s.duration + ' min · ' + (s.duration <= 20 ? 'quick stop' : s.duration <= 30 ? 'standard' : 'takes a while') + '</span>' +
-    '<div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html">Book this</a></div></div>';
-}).join('');
+/* Opening hours come from the shop settings, not from hard-coded text. */
+document.querySelectorAll('[data-hours]').forEach(function (el) {
+  el.textContent = 'Open daily ' + openHour + '–' + closeHour;
+});
 
-/* Barbers */
-document.getElementById('barber-grid').innerHTML = state.barbers.map(function (b, i) {
-  var initials = b.name.split(' ').map(function (w) { return w[0]; }).join('');
-  return '<div class="card barber-card rv" style="--i:' + (i % 4) + '">' +
-    '<div class="avatar">' + initials + '</div>' +
-    '<h3>' + b.name + '</h3><p class="muted">' + b.role + '</p>' +
-    '<p><span class="stars">' + b.rating.toFixed(1) + ' ★</span> <span class="meta">· ' + b.jobs.toLocaleString('en-PK') + ' cuts</span></p>' +
-    '<p class="meta">' + b.speciality + '</p></div>';
-}).join('');
+/* Keep the static cards honest: names, prices and durations follow the
+   store. A service the manager deleted hides; one added later gets a
+   plain card (no photo) appended at the end. Same for barbers. */
+function syncServiceCards() {
+  var grid = document.getElementById('service-grid');
+  var known = {};
+  state.services.forEach(function (s) {
+    known[s.id] = true;
+    var card = grid.querySelector('[data-service="' + s.id + '"]');
+    if (!card) {
+      card = document.createElement('article');
+      card.className = 'card service-card rv in';
+      card.setAttribute('data-service', s.id);
+      card.innerHTML = '<div class="service-body">' +
+        '<div class="row"><h3 data-field="name"></h3><span class="price" data-field="price"></span></div>' +
+        '<p class="muted" data-field="desc"></p><span class="meta" data-field="meta"></span>' +
+        '<div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html">Book this</a></div></div>';
+      grid.appendChild(card);
+    }
+    var set = function (field, value) {
+      var el = card.querySelector('[data-field="' + field + '"]');
+      if (el) el.textContent = value;
+    };
+    set('name', s.name);
+    set('price', formatRs(s.price));
+    set('desc', s.desc || '');
+    set('meta', s.duration + ' min');
+  });
+  grid.querySelectorAll('[data-service]').forEach(function (card) {
+    if (!known[card.getAttribute('data-service')]) card.style.display = 'none';
+  });
+}
 
-/* Hero mockup: today's chairs */
+function syncBarberCards() {
+  var grid = document.getElementById('barber-grid');
+  var known = {};
+  state.barbers.forEach(function (b) {
+    known[b.id] = true;
+    var card = grid.querySelector('[data-barber="' + b.id + '"]');
+    if (!card) {
+      card = document.createElement('article');
+      card.className = 'card barber-card rv in';
+      card.setAttribute('data-barber', b.id);
+      card.innerHTML = '<div class="barber-body">' +
+        '<h3 data-field="name"></h3><p class="muted" data-field="role"></p>' +
+        '<p class="meta" data-field="speciality"></p></div>';
+      grid.appendChild(card);
+    }
+    var set = function (field, value) {
+      var el = card.querySelector('[data-field="' + field + '"]');
+      if (el) el.textContent = value;
+    };
+    set('name', b.name);
+    set('role', b.role || '');
+    set('speciality', b.speciality || '');
+  });
+  grid.querySelectorAll('[data-barber]').forEach(function (card) {
+    if (!known[card.getAttribute('data-barber')]) card.style.display = 'none';
+  });
+}
+
+syncServiceCards();
+syncBarberCards();
+
+/* Hero: today's chairs (real bookings) + real numbers only. */
 var today = todayStr();
 var todays = appointmentsOn(state, today).slice().sort(function (a, b) { return a.startMin - b.startMin; });
 document.getElementById('mockup-date').textContent =
@@ -73,7 +128,7 @@ document.getElementById('mockup-list').innerHTML = shown.length ? shown.map(func
     : b.status === 'in-chair' ? '<span class="pill now">In chair now</span>'
     : '<span class="pill">' + toHHMM(b.startMin) + '</span>';
   return '<div class="mockup-card"><div class="who"><b>' + b.name + '</b><span>' +
-    b.serviceIds.map(function (id) { return map[id].name; }).join(' + ') + ' · ' +
+    b.serviceIds.map(function (id) { return map[id] ? map[id].name : ''; }).filter(Boolean).join(' + ') + ' · ' +
     (barber ? barber.name.split(' ')[0] : '') + '</span></div>' + pill + '</div>';
 }).join('') : '<div class="mockup-card"><div class="who"><b>No bookings yet today</b><span>Be the first to take a chair</span></div></div>';
 
@@ -81,11 +136,19 @@ var waiting = queueOn(state, today).filter(function (q) { return q.status === 'w
 document.getElementById('mockup-queue').textContent = waiting.length;
 var nextFree = null;
 state.barbers.some(function (barber) {
-  var slots = availableSlots(state.appointments, barber.id, today, 30);
+  var slots = availableSlots(state.appointments, barber.id, today, 30, toMin(openHour), toMin(closeHour));
   if (slots.length) { nextFree = slots[0]; return true; }
   return false;
 });
-document.getElementById('mockup-next').textContent = nextFree || 'tomorrow 10:00';
+document.getElementById('mockup-next').textContent = nextFree || 'tomorrow ' + openHour;
+
+/* Real stats: services on the board, barbers on chairs, bookings today,
+   people in the queue right now. Nothing invented. */
+var bookedToday = todays.filter(function (b) { return b.status !== 'cancelled' && b.status !== 'no-show'; }).length;
+var statBooked = document.getElementById('stat-booked');
+if (statBooked) statBooked.setAttribute('data-count', String(bookedToday));
+var statQueue = document.getElementById('stat-queue');
+if (statQueue) statQueue.setAttribute('data-count', String(waiting.length));
 
 /* Queue line */
 var wait = queueWaitMinutes(queueOn(state, today), map);
@@ -93,9 +156,6 @@ document.getElementById('queue-line').textContent = waiting.length
   ? 'Right now ' + waiting.length + ' ' + (waiting.length === 1 ? 'person is' : 'people are') +
     ' in the queue — about ' + wait + ' minutes until a new walk-in sits down.'
   : 'No one is waiting right now — walk in and sit straight down.';
-
-/* Observe the cards added above */
-document.querySelectorAll('.rv:not(.in)').forEach(function (el) { io.observe(el); });
 
 /* Scroll progress + photo parallax */
 (function scrollFx() {

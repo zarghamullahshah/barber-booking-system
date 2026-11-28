@@ -11,7 +11,7 @@
 <body>
 <div class="scroll-progress" id="scroll-progress"></div>
 
-<nav class="nav" id="nav">
+<nav class="nav nav-over-photo" id="nav">
   <div class="wrap nav-inner">
     <a class="brand" href="index.html">
       <span class="brand-mark">S</span>
@@ -27,26 +27,27 @@
 </nav>
 
 <header class="hero">
-  <div class="wrap hero-grid">
-    <div>
-      <p class="eyebrow rv">Sahiwal · Open today 10:00–21:00</p>
-      <h1 class="rv" style="--i:1">A sharp cut, on your schedule.</h1>
-      <p class="lede rv" style="--i:2">Pick your barber, pick your time, walk in and sit straight down. No waiting around the shop — or join the walk-in queue from your phone and come when your turn is near.</p>
-      <div class="hero-cta rv" style="--i:3">
-        <a class="btn btn-accent" href="book.html">Book a chair</a>
-        <a class="btn btn-ghost" href="queue.html">See today's board</a>
-      </div>
-      <p class="hero-note rv" style="--i:4">No account needed. Pay at the shop — cash or JazzCash.</p>
-      <div class="hero-stats rv" style="--i:5">
-        <div class="stat"><b><span class="count" data-count="3500">0</span>+</b><span>cuts done</span></div>
-        <div class="stat"><b><span class="count" data-count="49" data-decimal="1">0</span> / 5</b><span>average rating</span></div>
-        <div class="stat"><b><span class="count" data-count="4">0</span></b><span>barbers on chairs</span></div>
-      </div>
+  <div class="wrap hero-inner">
+    <p class="eyebrow rv">Sahiwal · <span data-hours>Open daily 10:00–21:00</span></p>
+    <h1 class="rv" style="--i:1">A sharp cut, on your schedule.</h1>
+    <p class="lede rv" style="--i:2">Pick your barber, pick your time, walk in and sit straight down. No waiting around the shop — or join the walk-in queue from your phone and come when your turn is near.</p>
+    <div class="hero-cta rv" style="--i:3">
+      <a class="btn btn-accent" href="book.html">Book a chair</a>
+      <a class="btn btn-ghost" href="queue.html">See today's board</a>
     </div>
-    <div class="mockup rv" style="--i:2" aria-hidden="true">
+    <p class="hero-note rv" style="--i:4">No account needed. Pay at the shop — cash or JazzCash.</p>
+
+    <div class="mockup rv" style="--i:5">
       <div class="mockup-head"><b>Today's chairs</b><span id="mockup-date">Today</span></div>
       <div id="mockup-list"></div>
       <div class="mockup-foot"><span>Walk-ins in queue: <b id="mockup-queue">0</b></span><span>Next free: <b id="mockup-next">—</b></span></div>
+    </div>
+
+    <div class="hero-stats rv" style="--i:6">
+      <div class="stat"><b><span class="count" data-count="8">0</span></b><span>services on the board</span></div>
+      <div class="stat"><b><span class="count" data-count="4">0</span></b><span>barbers on chairs</span></div>
+      <div class="stat"><b><span class="count" id="stat-booked" data-count="0">0</span></b><span>booked today</span></div>
+      <div class="stat"><b><span class="count" id="stat-queue" data-count="0">0</span></b><span>in the queue now</span></div>
     </div>
   </div>
 </header>
@@ -56,7 +57,88 @@
     <p class="eyebrow rv">Services &amp; prices</p>
     <h2 class="rv" style="--i:1">Straight prices. No surprises at the till.</h2>
     <p class="lede rv" style="--i:2">Every service includes a wash and a finish. Combine a haircut with a beard trim and save Rs 50.</p>
-    <div class="grid-3" id="service-grid" style="margin-top: 2rem"></div>
+    <div class="grid-3" id="service-grid" style="margin-top: 2rem">
+      <article class="card service-card rv" data-service="s1">
+        <img class="service-photo" src="assets/service-haircut.jpg" alt="A barber giving a client a fade haircut" loading="lazy">
+        <div class="service-body">
+          <div class="row"><h3 data-field="name">Haircut</h3><span class="price" data-field="price">Rs 300</span></div>
+          <p class="muted" data-field="desc">Classic cut, wash and style</p>
+          <span class="meta" data-field="meta">30 min</span>
+          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html">Book this</a></div>
+        </div>
+      </article>
+      <article class="card service-card rv" style="--i:1" data-service="s2">
+        <img class="service-photo" src="assets/service-beard.jpg" alt="A barber trimming a client's beard with scissors" loading="lazy">
+        <div class="service-body">
+          <div class="row"><h3 data-field="name">Beard Trim</h3><span class="price" data-field="price">Rs 150</span></div>
+          <p class="muted" data-field="desc">Shape, line-up and oil finish</p>
+          <span class="meta" data-field="meta">15 min</span>
+          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html">Book this</a></div>
+        </div>
+      </article>
+      <article class="card service-card rv" style="--i:2" data-service="s3">
+        <img class="service-photo" src="assets/service-shave.jpg" alt="A barber shaving a reclined client with a straight razor" loading="lazy">
+        <div class="service-body">
+          <div class="row"><h3 data-field="name">Hot Towel Shave</h3><span class="price" data-field="price">Rs 250</span></div>
+          <p class="muted" data-field="desc">Traditional cut-throat shave</p>
+          <span class="meta" data-field="meta">30 min</span>
+          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html">Book this</a></div>
+        </div>
+      </article>
+      <article class="card service-card rv" data-service="s4">
+        <img class="service-photo" src="assets/service-combo.jpg" alt="A barber blow-drying a bearded client's hair" loading="lazy">
+        <div class="service-body">
+          <div class="row"><h3 data-field="name">Haircut + Beard</h3><span class="price" data-field="price">Rs 400</span></div>
+          <p class="muted" data-field="desc">Full service, best value</p>
+          <span class="meta" data-field="meta">45 min</span>
+          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html">Book this</a></div>
+        </div>
+      </article>
+      <article class="card service-card rv" style="--i:1" data-service="s5">
+        <img class="service-photo" src="assets/service-colour.jpg" alt="Hair colour being mixed in a bowl with a dye brush" loading="lazy">
+        <div class="service-body">
+          <div class="row"><h3 data-field="name">Hair Colour</h3><span class="price" data-field="price">Rs 800</span></div>
+          <p class="muted" data-field="desc">Colour, wash and style</p>
+          <span class="meta" data-field="meta">45 min</span>
+          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html">Book this</a></div>
+        </div>
+      </article>
+      <article class="card service-card rv" style="--i:2" data-service="s6">
+        <img class="service-photo" src="assets/service-facial.jpg" alt="A client receiving a clay facial mask" loading="lazy">
+        <div class="service-body">
+          <div class="row"><h3 data-field="name">Facial</h3><span class="price" data-field="price">Rs 600</span></div>
+          <p class="muted" data-field="desc">Deep cleanse and massage</p>
+          <span class="meta" data-field="meta">30 min</span>
+          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html">Book this</a></div>
+        </div>
+      </article>
+      <article class="card service-card rv" data-service="s7">
+        <img class="service-photo" src="assets/service-kids.jpg" alt="A barber cutting a young boy's hair with clippers" loading="lazy">
+        <div class="service-body">
+          <div class="row"><h3 data-field="name">Kids Haircut</h3><span class="price" data-field="price">Rs 200</span></div>
+          <p class="muted" data-field="desc">Patient cut for under-12s</p>
+          <span class="meta" data-field="meta">25 min</span>
+          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html">Book this</a></div>
+        </div>
+      </article>
+      <article class="card service-card rv" style="--i:1" data-service="s8">
+        <img class="service-photo" src="assets/service-massage.png" alt="A barber massaging a seated client's head" loading="lazy">
+        <div class="service-body">
+          <div class="row"><h3 data-field="name">Head Massage</h3><span class="price" data-field="price">Rs 200</span></div>
+          <p class="muted" data-field="desc">Relaxing champi massage</p>
+          <span class="meta" data-field="meta">20 min</span>
+          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html">Book this</a></div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-hidden="true">
+  <img class="band-img" src="assets/interior.jpg" alt="" data-parallax="0.08" loading="lazy">
+  <div class="wrap band-inner">
+    <p class="eyebrow rv">The craft</p>
+    <p class="band-line rv" style="--i:1">The cut is the easy part.<br>The finish is the craft.</p>
   </div>
 </section>
 
@@ -65,7 +147,40 @@
     <p class="eyebrow rv">Your barbers</p>
     <h2 class="rv" style="--i:1">Four chairs, four steady hands.</h2>
     <p class="lede rv" style="--i:2">Book a named barber or take the first free chair — either way the price is the same.</p>
-    <div class="grid-4" id="barber-grid" style="margin-top: 2rem"></div>
+    <div class="grid-4" id="barber-grid" style="margin-top: 2rem">
+      <article class="card barber-card rv" data-barber="b1">
+        <img class="barber-photo" src="assets/barber-b1.jpg" alt="Ahmed Raza, master barber" loading="lazy">
+        <div class="barber-body">
+          <h3 data-field="name">Ahmed Raza</h3>
+          <p class="muted" data-field="role">Master Barber</p>
+          <p class="meta" data-field="speciality">Classic cuts &amp; fades</p>
+        </div>
+      </article>
+      <article class="card barber-card rv" style="--i:1" data-barber="b2">
+        <img class="barber-photo" src="assets/barber-b2.jpg" alt="Bilal Hussain, senior barber" loading="lazy">
+        <div class="barber-body">
+          <h3 data-field="name">Bilal Hussain</h3>
+          <p class="muted" data-field="role">Senior Barber</p>
+          <p class="meta" data-field="speciality">Skin fades &amp; styling</p>
+        </div>
+      </article>
+      <article class="card barber-card rv" style="--i:2" data-barber="b3">
+        <img class="barber-photo" src="assets/barber-b3.jpg" alt="Usman Ghani, beard specialist" loading="lazy">
+        <div class="barber-body">
+          <h3 data-field="name">Usman Ghani</h3>
+          <p class="muted" data-field="role">Beard Specialist</p>
+          <p class="meta" data-field="speciality">Beard sculpting &amp; shaves</p>
+        </div>
+      </article>
+      <article class="card barber-card rv" style="--i:3" data-barber="b4">
+        <img class="barber-photo" src="assets/barber-b4.jpg" alt="Hassan Ali, barber" loading="lazy">
+        <div class="barber-body">
+          <h3 data-field="name">Hassan Ali</h3>
+          <p class="muted" data-field="role">Barber</p>
+          <p class="meta" data-field="speciality">Kids cuts &amp; colour</p>
+        </div>
+      </article>
+    </div>
   </div>
 </section>
 
@@ -75,9 +190,10 @@
     <h2 class="rv" style="--i:1">Four chairs, sharp tools, no rush.</h2>
     <p class="lede rv" style="--i:2">The shop on Main Bazaar Road — walk in, take a chair, leave looking like you meant it.</p>
     <div class="gallery" style="margin-top: 2rem">
-      <figure class="rv"><img src="https://images.unsplash.com/photo-1585747860715-2ba37e788b70?w=1200&amp;q=80&amp;auto=format&amp;fit=crop" alt="Barber chairs and mirrors inside the shop" data-parallax="0.06" loading="lazy"><figcaption>The chairs</figcaption></figure>
-      <figure class="rv" style="--i:1"><img src="https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1200&amp;q=80&amp;auto=format&amp;fit=crop" alt="A barber trimming a client's beard with scissors" data-parallax="-0.05" loading="lazy"><figcaption>Beard work, done properly</figcaption></figure>
-      <figure class="rv" style="--i:2"><img src="https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=1200&amp;q=80&amp;auto=format&amp;fit=crop" alt="Clippers, scissors and grooming products on the counter" data-parallax="0.05" loading="lazy"><figcaption>Tools of the trade</figcaption></figure>
+      <figure class="rv"><img src="assets/hero.jpg" alt="Barber chairs and mirrors inside the shop" data-parallax="0.06" loading="lazy"><figcaption>The chairs</figcaption></figure>
+      <figure class="rv" style="--i:1"><img src="assets/service-beard.jpg" alt="A barber trimming a client's beard with scissors" data-parallax="-0.05" loading="lazy"><figcaption>Beard work, done properly</figcaption></figure>
+      <figure class="rv" style="--i:2"><img src="assets/service-tools.jpg" alt="Clippers, scissors and grooming products on the counter" data-parallax="0.05" loading="lazy"><figcaption>Tools of the trade</figcaption></figure>
+      <figure class="rv" style="--i:3"><img src="assets/shop-chair.jpg" alt="A leather barber chair in the shop" data-parallax="-0.06" loading="lazy"><figcaption>Your chair is waiting</figcaption></figure>
     </div>
   </div>
 </section>
@@ -109,11 +225,11 @@
   <div class="wrap">
     <div>
       <h3>Sharp Cut Barber Studio</h3>
-      <p>Main Bazaar Road, Sahiwal<br>Open daily 10:00–21:00<br>0325-5550100</p>
+      <p>Main Bazaar Road, Sahiwal<br><span data-hours>Open daily 10:00–21:00</span><br>0325-5550100</p>
     </div>
     <div>
       <h3>For the shop</h3>
-      <p><a href="queue.html">Today's board (staff)</a><br><a href="book.html">Book a chair</a></p>
+      <p><a href="login.html">Staff login</a><br><a href="manager.html">Manager dashboard</a><br><a href="book.html">Book a chair</a></p>
     </div>
     <div>
       <h3>Good to know</h3>
