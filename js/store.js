@@ -180,6 +180,50 @@ function earningsByService(appointments, queue, servicesById, startDate, endDate
     .sort(function (a, b) { return b.total - a.total; });
 }
 
+/* Regulars: one row per client phone, from finished work only
+   (appointments with status 'done', plus walk-ins that carry a phone).
+   Favourite service is the one booked most; ties keep the first seen.
+   Sorted by visits, then by total spent. */
+function clientHistory(appointments, queue, servicesById) {
+  var byPhone = {};
+  function visit(v) {
+    if (!v.phone) return;
+    var total = serviceTotal((v.serviceIds || []).map(function (id) { return servicesById[id]; }).filter(Boolean));
+    var c = byPhone[v.phone];
+    if (!c) {
+      c = byPhone[v.phone] = {
+        phone: v.phone, name: v.name || '—', visits: 0, spent: 0,
+        lastDate: '', favouriteService: '', lastServices: [], lastBarberId: null, counts: {}
+      };
+    }
+    c.visits += 1;
+    c.spent += total;
+    if (!c.lastDate || v.date >= c.lastDate) {
+      c.lastDate = v.date;
+      c.name = v.name || c.name;
+      c.lastServices = (v.serviceIds || []).slice();
+      c.lastBarberId = v.barberId || null;
+    }
+    (v.serviceIds || []).forEach(function (id) {
+      var s = servicesById[id];
+      if (!s) return;
+      c.counts[id] = (c.counts[id] || 0) + 1;
+      if (!c.favouriteService || c.counts[id] > c.counts[c.favouriteId || '']) {
+        c.favouriteService = s.name;
+        c.favouriteId = id;
+      }
+    });
+  }
+  (appointments || []).forEach(function (b) { if (b.status === 'done') visit(b); });
+  (queue || []).forEach(function (q) { if (q.status === 'done') visit(q); });
+  return Object.keys(byPhone).map(function (k) {
+    var c = byPhone[k];
+    delete c.counts;
+    delete c.favouriteId;
+    return c;
+  }).sort(function (a, b) { return (b.visits - a.visits) || (b.spent - a.spent); });
+}
+
 function todayStr() {
   var d = new Date();
   return d.getFullYear() + '-' +
@@ -232,7 +276,18 @@ function seedState() {
       { id: 'a3', ref: 'SC-1044', name: 'Ali Nawaz', phone: '0333-5550119', barberId: 'b1', serviceIds: ['s1', 's2'], date: today, startMin: 720, duration: 45, status: 'booked' },
       { id: 'a4', ref: 'SC-1045', name: 'Bilal Ahmed', phone: '0345-5550163', barberId: 'b3', serviceIds: ['s3'], date: today, startMin: 780, duration: 30, status: 'booked' },
       { id: 'a5', ref: 'SC-1046', name: 'Usman Tariq', phone: '0322-5550128', barberId: 'b2', serviceIds: ['s5'], date: today, startMin: 900, duration: 45, status: 'booked' },
-      { id: 'a6', ref: 'SC-1047', name: 'Danish Iqbal', phone: '0301-5550194', barberId: 'b4', serviceIds: ['s7'], date: addDaysStr(today, 1), startMin: 660, duration: 25, status: 'booked' }
+      { id: 'a6', ref: 'SC-1047', name: 'Danish Iqbal', phone: '0301-5550194', barberId: 'b4', serviceIds: ['s7'], date: addDaysStr(today, 1), startMin: 660, duration: 25, status: 'booked' },
+      /* Finished work from the past three weeks — the regulars list. */
+      { id: 'a7', ref: 'SC-1048', name: 'Zain Malik', phone: '0321-5550142', barberId: 'b1', serviceIds: ['s1'], date: addDaysStr(today, -3), startMin: 600, duration: 30, status: 'done' },
+      { id: 'a8', ref: 'SC-1049', name: 'Zain Malik', phone: '0321-5550142', barberId: 'b1', serviceIds: ['s1', 's2'], date: addDaysStr(today, -10), startMin: 600, duration: 45, status: 'done' },
+      { id: 'a9', ref: 'SC-1050', name: 'Hassan Raza', phone: '0300-5550187', barberId: 'b2', serviceIds: ['s4'], date: addDaysStr(today, -7), startMin: 630, duration: 45, status: 'done' },
+      { id: 'a10', ref: 'SC-1051', name: 'Ali Nawaz', phone: '0333-5550119', barberId: 'b1', serviceIds: ['s1'], date: addDaysStr(today, -14), startMin: 720, duration: 30, status: 'done' },
+      { id: 'a11', ref: 'SC-1052', name: 'Bilal Ahmed', phone: '0345-5550163', barberId: 'b3', serviceIds: ['s3'], date: addDaysStr(today, -5), startMin: 780, duration: 30, status: 'done' },
+      { id: 'a12', ref: 'SC-1053', name: 'Imran Shah', phone: '0321-5550201', barberId: 'b4', serviceIds: ['s2'], date: addDaysStr(today, -2), startMin: 660, duration: 15, status: 'done' },
+      { id: 'a13', ref: 'SC-1054', name: 'Imran Shah', phone: '0321-5550201', barberId: 'b4', serviceIds: ['s2'], date: addDaysStr(today, -12), startMin: 660, duration: 15, status: 'done' },
+      { id: 'a14', ref: 'SC-1055', name: 'Faisal Mehmood', phone: '0300-5550234', barberId: 'b2', serviceIds: ['s4'], date: addDaysStr(today, -17), startMin: 630, duration: 45, status: 'done' },
+      { id: 'a15', ref: 'SC-1056', name: 'Kamran Yousaf', phone: '0333-5550277', barberId: 'b1', serviceIds: ['s1', 's2'], date: addDaysStr(today, -21), startMin: 600, duration: 45, status: 'done' },
+      { id: 'a16', ref: 'SC-1057', name: 'Usman Tariq', phone: '0322-5550128', barberId: 'b2', serviceIds: ['s5'], date: addDaysStr(today, -9), startMin: 900, duration: 45, status: 'done' }
     ],
     /* queue: walk-ins { id, name, serviceIds, date, joinedAt, status }
        status: waiting | in-chair | done | left */
@@ -518,6 +573,7 @@ if (typeof module !== 'undefined' && module.exports) {
     queueWaitMinutes: queueWaitMinutes, daySales: daySales,
     completedWork: completedWork, earningsByDay: earningsByDay,
     earningsByBarber: earningsByBarber, earningsByService: earningsByService,
+    clientHistory: clientHistory,
     formatRs: formatRs, todayStr: todayStr, addDaysStr: addDaysStr,
     seedState: seedState, serviceById: serviceById, barberById: barberById,
     servicesMap: servicesMap, appointmentsOn: appointmentsOn, queueOn: queueOn,

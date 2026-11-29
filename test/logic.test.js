@@ -259,9 +259,9 @@ test('searchAppointments finds by reference or phone', () => {
   assert.equal(byRef.length, 1);
   assert.equal(byRef[0].name, 'Zain Malik');
   const byPhone = S.searchAppointments(st, '0321-5550142');
-  assert.equal(byPhone.length, 1);
+  assert.equal(byPhone.length, 3); // Zain Malik is a regular: three visits
   assert.equal(byPhone[0].ref, 'SC-1042');
-  assert.equal(S.searchAppointments(st, '55501').length, 6); // all seed phones share it
+  assert.equal(S.searchAppointments(st, '55501').length, 12); // all seed phones share it
   assert.equal(S.searchAppointments(st, '').length, 0);
   assert.equal(S.searchAppointments(st, 'nobody').length, 0);
 });
@@ -294,4 +294,60 @@ test('chairStatus marks busy chairs and the next booking', () => {
   assert.equal(byId.b3.next.name, 'C');
   assert.equal(byId.b4.status, 'free');
   assert.equal(byId.b4.next, null);
+});
+
+test('clientHistory groups finished visits by phone', () => {
+  const byId = { s1: { name: 'Haircut', price: 300 }, s2: { name: 'Beard Trim', price: 150 } };
+  const appts = [
+    { name: 'Zain', phone: '0321', serviceIds: ['s1'], date: '2026-11-20', status: 'done' },
+    { name: 'Zain', phone: '0321', serviceIds: ['s1', 's2'], date: '2026-11-27', status: 'done' },
+    { name: 'Hassan', phone: '0300', serviceIds: ['s2'], date: '2026-11-27', status: 'done' },
+    { name: 'Ghost', phone: '0333', serviceIds: ['s1'], date: '2026-11-27', status: 'booked' },
+    { name: 'No Phone', phone: '', serviceIds: ['s1'], date: '2026-11-27', status: 'done' },
+  ];
+  const list = S.clientHistory(appts, [], byId);
+  assert.equal(list.length, 2);
+  assert.equal(list[0].phone, '0321');
+  assert.equal(list[0].visits, 2);
+  assert.equal(list[0].spent, 300 + 450);
+  assert.equal(list[0].lastDate, '2026-11-27');
+  assert.equal(list[0].favouriteService, 'Haircut');
+  assert.deepEqual(list[0].lastServices, ['s1', 's2']);
+  assert.equal(list[1].phone, '0300');
+  assert.equal(list[1].visits, 1);
+});
+
+test('clientHistory counts only done work and sorts by visits then spend', () => {
+  const byId = { s1: { name: 'Haircut', price: 300 }, s4: { name: 'Haircut + Beard', price: 400 } };
+  const appts = [
+    { name: 'A', phone: '1', serviceIds: ['s1'], date: '2026-11-20', status: 'done' },
+    { name: 'B', phone: '2', serviceIds: ['s4'], date: '2026-11-20', status: 'done' },
+    { name: 'B', phone: '2', serviceIds: ['s4'], date: '2026-11-21', status: 'done' },
+    { name: 'C', phone: '3', serviceIds: ['s1'], date: '2026-11-20', status: 'cancelled' },
+  ];
+  const list = S.clientHistory(appts, [], byId);
+  assert.deepEqual(list.map((c) => c.phone), ['2', '1']);
+  assert.equal(list[0].spent, 800);
+});
+
+test('clientHistory includes done walk-ins that carry a phone', () => {
+  const byId = { s1: { name: 'Haircut', price: 300 } };
+  const queue = [{ name: 'Walk', phone: '0444', serviceIds: ['s1'], date: '2026-11-27', status: 'done' }];
+  const list = S.clientHistory([], queue, byId);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].visits, 1);
+  const noPhone = S.clientHistory([], [{ name: 'Anon', serviceIds: ['s1'], date: '2026-11-27', status: 'done' }], byId);
+  assert.equal(noPhone.length, 0);
+});
+
+test('seed regulars: Zain Malik is the top regular', () => {
+  const st = S.seedState();
+  const list = S.clientHistory(st.appointments, st.queue, S.servicesMap(st));
+  assert.equal(list.length, 8);
+  assert.equal(list[0].name, 'Zain Malik');
+  assert.equal(list[0].visits, 3);
+  assert.equal(list[0].spent, 1050);
+  assert.equal(list[0].favouriteService, 'Haircut');
+  assert.equal(list[1].name, 'Hassan Raza');
+  assert.equal(list[1].visits, 2);
 });

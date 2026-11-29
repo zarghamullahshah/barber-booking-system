@@ -157,6 +157,23 @@ document.getElementById('book-form').addEventListener('submit', function (ev) {
   box.scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 
+/* Rebooking a regular: ?name=&phone=&services=s1,s2&barber=b1
+   prefills the form with their usual cut. */
+try {
+  var qp = new URLSearchParams(window.location.search);
+  var preName = qp.get('name');
+  if (preName) document.getElementById('name').value = preName;
+  var prePhone = qp.get('phone');
+  if (prePhone) document.getElementById('phone').value = prePhone;
+  var preServices = (qp.get('services') || '').split(',').filter(function (id) { return !!map[id]; });
+  if (preServices.length) selectedServices = preServices;
+  var preBarber = qp.get('barber');
+  if (preBarber && barberById(state, preBarber)) {
+    selectedBarber = preBarber;
+    barberEl.value = preBarber;
+  }
+} catch (e) { /* no prefill — plain booking */ }
+
 renderChips();
 renderSlots();
 renderSummary();

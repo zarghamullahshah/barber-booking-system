@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regulars — Sharp Cut Manager</title>
+<meta name="description" content="Regular clients of Sharp Cut Barber Studio: who comes back, what they spend, and one-tap rebooking.">
+<link rel="stylesheet" href="css/main.css">
+</head>
+<body data-requires="manager">
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><span class="brand-mark">S</span><span class="brand-name">Sharp Cut<small>Manager System</small></span></a>
+    <span class="nav-label">Run the shop</span>
+    <a class="nav-item" href="manager.html"><svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>Dashboard</a>
+    <a class="nav-item" href="queue.html"><svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v3H3V5a1 1 0 0 1 1-1zm-1 6h18v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9z"/></svg>Today's board</a>
+    <a class="nav-item" href="bookings.html"><svg viewBox="0 0 24 24"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zm12 18H5V9h14v11z"/></svg>Bookings</a>
+    <span class="nav-label">Manage</span>
+    <a class="nav-item" href="services.html"><svg viewBox="0 0 24 24"><path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm3 4v2h10V7H7zm0 4v2h10v-2H7zm0 4v2h7v-2H7z"/></svg>Services &amp; barbers</a>
+    <a class="nav-item" href="earnings.html"><svg viewBox="0 0 24 24"><path d="M4 20V10h3v10H4zm6.5 0V4h3v16h-3zM17 20v-7h3v7h-3z"/></svg>Earnings</a>
+    <a class="nav-item is-active" href="regulars.html"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7L5.8 21l1.6-7L2 9.2l7.1-.6L12 2z"/></svg>Regulars</a>
+    <span class="nav-label">Guest side</span>
+    <a class="nav-item" href="book.html"><svg viewBox="0 0 24 24"><path d="M12 12.7A4.7 4.7 0 1 1 12 3.3a4.7 4.7 0 0 1 0 9.4zM12 14c3.9 0 9 2 9 4.5V21H3v-2.5C3 16 8.1 14 12 14z"/></svg>Book a chair</a>
+    <a class="nav-item" href="index.html"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5h-2v6l5.2 3.1 1-1.7-4.2-2.5V7z"/></svg>Website</a>
+    <div id="staff-slot"></div>
+    <p class="sidebar-foot">Built from finished cuts only — booked chairs do not count yet.<br><a href="index.html">← Back to the website</a></p>
+  </aside>
+
+  <main class="main">
+    <div class="page-head">
+      <div><h1>Regulars</h1><p class="sub" id="regulars-count"></p></div>
+    </div>
+    <div class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Client</th><th>Visits</th><th>Spent</th><th>Last visit</th><th>Favourite</th><th></th></tr></thead>
+          <tbody id="regulars-body"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="regulars-empty" hidden>No finished cuts yet — regulars appear once a chair is marked done.</p>
+    </div>
+</main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="js/store.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/manager-common.js"></script>
+<script src="js/regulars.js"></script>
+</body>
+</html>
