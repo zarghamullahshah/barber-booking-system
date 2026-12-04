@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Header and logo fixed after the live audit: the nav sat above the hero (not over the photo), so its transparent top state showed cream text on the cream page background and the "Book a chair" label vanished — the top state is now a solid dark bar, and the scrolled state uses a solid translucent cream instead of color-mix. The "S" letter tile is gone: a real scissors logo (`assets/logo.svg`) is now the brand mark on every page (the old tile was broken by a CSS collision — `.brand span` overrode the mark's grid centring and shrank the letter). "Today's queue" in the nav now points at the "Today's chairs" board in the hero instead of the walk-in section. Guests get a real walk-in form on the homepage (name + service → position and wait shown, entry lands on the staff board) instead of being sent to the staff login. "Book this" now carries its service to the booking page (`?services=sN`, which the booking page already supported). Service durations carry a clock icon and barber specialities a star; the nav pill and footer contact carry calendar, phone and pin icons. The chairs board shows 5 entries instead of 3.
 - Regulars (`regulars.html`): one row per client phone from finished work
   only — visits, total spent, last visit, favourite service, ranked by
   visits — with "Book again" prefilling the booking page with the

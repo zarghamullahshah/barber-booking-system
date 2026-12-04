@@ -68,7 +68,7 @@ function syncServiceCards() {
       card.innerHTML = '<div class="service-body">' +
         '<div class="row"><h3 data-field="name"></h3><span class="price" data-field="price"></span></div>' +
         '<p class="muted" data-field="desc"></p><span class="meta" data-field="meta"></span>' +
-        '<div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html">Book this</a></div></div>';
+        '<div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html?services=' + s.id + '">Book this</a></div></div>';
       grid.appendChild(card);
     }
     var set = function (field, value) {
@@ -121,7 +121,7 @@ var today = todayStr();
 var todays = appointmentsOn(state, today).slice().sort(function (a, b) { return a.startMin - b.startMin; });
 document.getElementById('mockup-date').textContent =
   new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
-var shown = todays.slice(0, 3);
+var shown = todays.slice(0, 5);
 document.getElementById('mockup-list').innerHTML = shown.length ? shown.map(function (b) {
   var barber = barberById(state, b.barberId);
   var pill = b.status === 'done' ? '<span class="pill done">Done</span>'
@@ -150,12 +150,52 @@ if (statBooked) statBooked.setAttribute('data-count', String(bookedToday));
 var statQueue = document.getElementById('stat-queue');
 if (statQueue) statQueue.setAttribute('data-count', String(waiting.length));
 
-/* Queue line */
-var wait = queueWaitMinutes(queueOn(state, today), map);
-document.getElementById('queue-line').textContent = waiting.length
-  ? 'Right now ' + waiting.length + ' ' + (waiting.length === 1 ? 'person is' : 'people are') +
-    ' in the queue — about ' + wait + ' minutes until a new walk-in sits down.'
-  : 'No one is waiting right now — walk in and sit straight down.';
+/* Queue line (re-rendered after a guest joins the queue). */
+function renderQueueLine() {
+  var q = queueOn(state, today).filter(function (x) { return x.status === 'waiting' || x.status === 'in-chair'; });
+  var wait = queueWaitMinutes(queueOn(state, today), map);
+  document.getElementById('queue-line').textContent = q.length
+    ? 'Right now ' + q.length + ' ' + (q.length === 1 ? 'person is' : 'people are') +
+      ' in the queue — about ' + wait + ' minutes until a new walk-in sits down.'
+    : 'No one is waiting right now — walk in and sit straight down.';
+  var mq = document.getElementById('mockup-queue');
+  if (mq) mq.textContent = q.length;
+  var sq = document.getElementById('stat-queue');
+  if (sq) sq.textContent = q.length;
+}
+renderQueueLine();
+
+/* Guest walk-in form: join the queue from the homepage, no staff login. */
+var walkinForm = document.getElementById('walkin-form');
+if (walkinForm) {
+  var walkinService = document.getElementById('walkin-service');
+  walkinService.innerHTML = state.services.map(function (s) {
+    return '<option value="' + s.id + '">' + s.name + ' — ' + formatRs(s.price) + '</option>';
+  }).join('');
+  walkinForm.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var name = document.getElementById('walkin-name').value.trim();
+    if (!name) return;
+    var now = new Date();
+    state.queue.push({
+      id: 'q' + Date.now(),
+      name: name,
+      serviceIds: [walkinService.value],
+      date: today,
+      joinedAt: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'),
+      status: 'waiting'
+    });
+    saveState(state);
+    var q = queueOn(state, today).filter(function (x) { return x.status === 'waiting' || x.status === 'in-chair'; });
+    var wait = queueWaitMinutes(queueOn(state, today), map);
+    var note = document.getElementById('walkin-note');
+    note.textContent = name + ', you are #' + q.length + ' in the queue — about ' + wait +
+      ' minutes until a chair frees up. Come to the shop and give your name at the counter.';
+    note.hidden = false;
+    document.getElementById('walkin-name').value = '';
+    renderQueueLine();
+  });
+}
 
 /* Scroll progress + photo parallax */
 (function scrollFx() {

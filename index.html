@@ -14,14 +14,14 @@
 <nav class="nav nav-over-photo" id="nav">
   <div class="wrap nav-inner">
     <a class="brand" href="index.html">
-      <span class="brand-mark">S</span>
+      <img class="brand-logo" src="assets/logo.svg" alt="Sharp Cut logo">
       <span><b>Sharp Cut</b><span>Barber Studio · Sahiwal</span></span>
     </a>
     <div class="nav-links">
       <a href="#services">Services</a>
       <a href="#barbers">Barbers</a>
-      <a href="#queue">Today's queue</a>
-      <a class="btn btn-dark btn-sm" href="book.html">Book a chair</a>
+      <a href="#chairs">Today's chairs</a>
+      <a class="btn btn-dark btn-sm" href="book.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zm12 8v8H5v-8h14z"/></svg>Book a chair</a>
     </div>
   </div>
 </nav>
@@ -33,11 +33,11 @@
     <p class="lede rv" style="--i:2">Pick your barber, pick your time, walk in and sit straight down. No waiting around the shop — or join the walk-in queue from your phone and come when your turn is near.</p>
     <div class="hero-cta rv" style="--i:3">
       <a class="btn btn-accent" href="book.html">Book a chair</a>
-      <a class="btn btn-ghost" href="queue.html">See today's board</a>
+      <a class="btn btn-ghost" href="#chairs">See today's board</a>
     </div>
     <p class="hero-note rv" style="--i:4">No account needed. Pay at the shop — cash or JazzCash.</p>
 
-    <div class="mockup rv" style="--i:5">
+    <div class="mockup rv" id="chairs" style="--i:5">
       <div class="mockup-head"><b>Today's chairs</b><span id="mockup-date">Today</span></div>
       <div id="mockup-list"></div>
       <div class="mockup-foot"><span>Walk-ins in queue: <b id="mockup-queue">0</b></span><span>Next free: <b id="mockup-next">—</b></span></div>
@@ -63,8 +63,8 @@
         <div class="service-body">
           <div class="row"><h3 data-field="name">Haircut</h3><span class="price" data-field="price">Rs 300</span></div>
           <p class="muted" data-field="desc">Classic cut, wash and style</p>
-          <span class="meta" data-field="meta">30 min</span>
-          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html">Book this</a></div>
+          <span class="meta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.6 4.2 2.5-.8 1.3L11 13.5V7h2v5.6z"/></svg><span data-field="meta">30 min</span></span>
+          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html?services=s1">Book this</a></div>
         </div>
       </article>
       <article class="card service-card rv" style="--i:1" data-service="s2">
@@ -72,8 +72,8 @@
         <div class="service-body">
           <div class="row"><h3 data-field="name">Beard Trim</h3><span class="price" data-field="price">Rs 150</span></div>
           <p class="muted" data-field="desc">Shape, line-up and oil finish</p>
-          <span class="meta" data-field="meta">15 min</span>
-          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html">Book this</a></div>
+          <span class="meta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.6 4.2 2.5-.8 1.3L11 13.5V7h2v5.6z"/></svg><span data-field="meta">15 min</span></span>
+          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html?services=s2">Book this</a></div>
         </div>
       </article>
       <article class="card service-card rv" style="--i:2" data-service="s3">
@@ -81,8 +81,8 @@
         <div class="service-body">
           <div class="row"><h3 data-field="name">Hot Towel Shave</h3><span class="price" data-field="price">Rs 250</span></div>
           <p class="muted" data-field="desc">Traditional cut-throat shave</p>
-          <span class="meta" data-field="meta">30 min</span>
-          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html">Book this</a></div>
+          <span class="meta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.6 4.2 2.5-.8 1.3L11 13.5V7h2v5.6z"/></svg><span data-field="meta">30 min</span></span>
+          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html?services=s3">Book this</a></div>
         </div>
       </article>
       <article class="card service-card rv" data-service="s4">
@@ -90,8 +90,8 @@
         <div class="service-body">
           <div class="row"><h3 data-field="name">Haircut + Beard</h3><span class="price" data-field="price">Rs 400</span></div>
           <p class="muted" data-field="desc">Full service, best value</p>
-          <span class="meta" data-field="meta">45 min</span>
-          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html">Book this</a></div>
+          <span class="meta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.6 4.2 2.5-.8 1.3L11 13.5V7h2v5.6z"/></svg><span data-field="meta">45 min</span></span>
+          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html?services=s4">Book this</a></div>
         </div>
       </article>
       <article class="card service-card rv" style="--i:1" data-service="s5">
@@ -99,8 +99,8 @@
         <div class="service-body">
           <div class="row"><h3 data-field="name">Hair Colour</h3><span class="price" data-field="price">Rs 800</span></div>
           <p class="muted" data-field="desc">Colour, wash and style</p>
-          <span class="meta" data-field="meta">45 min</span>
-          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html">Book this</a></div>
+          <span class="meta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.6 4.2 2.5-.8 1.3L11 13.5V7h2v5.6z"/></svg><span data-field="meta">45 min</span></span>
+          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html?services=s5">Book this</a></div>
         </div>
       </article>
       <article class="card service-card rv" style="--i:2" data-service="s6">
@@ -108,8 +108,8 @@
         <div class="service-body">
           <div class="row"><h3 data-field="name">Facial</h3><span class="price" data-field="price">Rs 600</span></div>
           <p class="muted" data-field="desc">Deep cleanse and massage</p>
-          <span class="meta" data-field="meta">30 min</span>
-          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html">Book this</a></div>
+          <span class="meta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.6 4.2 2.5-.8 1.3L11 13.5V7h2v5.6z"/></svg><span data-field="meta">30 min</span></span>
+          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html?services=s6">Book this</a></div>
         </div>
       </article>
       <article class="card service-card rv" data-service="s7">
@@ -117,8 +117,8 @@
         <div class="service-body">
           <div class="row"><h3 data-field="name">Kids Haircut</h3><span class="price" data-field="price">Rs 200</span></div>
           <p class="muted" data-field="desc">Patient cut for under-12s</p>
-          <span class="meta" data-field="meta">25 min</span>
-          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html">Book this</a></div>
+          <span class="meta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.6 4.2 2.5-.8 1.3L11 13.5V7h2v5.6z"/></svg><span data-field="meta">25 min</span></span>
+          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html?services=s7">Book this</a></div>
         </div>
       </article>
       <article class="card service-card rv" style="--i:1" data-service="s8">
@@ -126,8 +126,8 @@
         <div class="service-body">
           <div class="row"><h3 data-field="name">Head Massage</h3><span class="price" data-field="price">Rs 200</span></div>
           <p class="muted" data-field="desc">Relaxing champi massage</p>
-          <span class="meta" data-field="meta">20 min</span>
-          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html">Book this</a></div>
+          <span class="meta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.6 4.2 2.5-.8 1.3L11 13.5V7h2v5.6z"/></svg><span data-field="meta">20 min</span></span>
+          <div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="book.html?services=s8">Book this</a></div>
         </div>
       </article>
     </div>
@@ -153,7 +153,7 @@
         <div class="barber-body">
           <h3 data-field="name">Ahmed Raza</h3>
           <p class="muted" data-field="role">Master Barber</p>
-          <p class="meta" data-field="speciality">Classic cuts &amp; fades</p>
+          <p class="meta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8L12 2z"/></svg><span data-field="speciality">Classic cuts &amp; fades</span></p>
         </div>
       </article>
       <article class="card barber-card rv" style="--i:1" data-barber="b2">
@@ -161,7 +161,7 @@
         <div class="barber-body">
           <h3 data-field="name">Bilal Hussain</h3>
           <p class="muted" data-field="role">Senior Barber</p>
-          <p class="meta" data-field="speciality">Skin fades &amp; styling</p>
+          <p class="meta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8L12 2z"/></svg><span data-field="speciality">Skin fades &amp; styling</span></p>
         </div>
       </article>
       <article class="card barber-card rv" style="--i:2" data-barber="b3">
@@ -169,7 +169,7 @@
         <div class="barber-body">
           <h3 data-field="name">Usman Ghani</h3>
           <p class="muted" data-field="role">Beard Specialist</p>
-          <p class="meta" data-field="speciality">Beard sculpting &amp; shaves</p>
+          <p class="meta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8L12 2z"/></svg><span data-field="speciality">Beard sculpting &amp; shaves</span></p>
         </div>
       </article>
       <article class="card barber-card rv" style="--i:3" data-barber="b4">
@@ -177,7 +177,7 @@
         <div class="barber-body">
           <h3 data-field="name">Hassan Ali</h3>
           <p class="muted" data-field="role">Barber</p>
-          <p class="meta" data-field="speciality">Kids cuts &amp; colour</p>
+          <p class="meta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8L12 2z"/></svg><span data-field="speciality">Kids cuts &amp; colour</span></p>
         </div>
       </article>
     </div>
@@ -215,9 +215,12 @@
     <p class="eyebrow rv">Walk-ins welcome</p>
     <h2 class="rv" style="--i:1">Already out? Join the queue from here.</h2>
     <p class="lede rv" style="--i:2"><span id="queue-line">Loading the queue…</span></p>
-    <div class="rv" style="--i:3; margin-top: 1.5rem">
-      <a class="btn btn-accent" href="queue.html">Join the walk-in queue</a>
-    </div>
+    <form class="walkin-form rv" id="walkin-form" style="--i:3">
+      <input id="walkin-name" type="text" placeholder="Your name" required minlength="2" autocomplete="name">
+      <select id="walkin-service" aria-label="Service"></select>
+      <button class="btn btn-accent" type="submit">Join the queue</button>
+    </form>
+    <p class="walkin-note" id="walkin-note" hidden></p>
   </div>
 </section>
 
@@ -225,7 +228,7 @@
   <div class="wrap">
     <div>
       <h3>Sharp Cut Barber Studio</h3>
-      <p>Main Bazaar Road, Sahiwal<br><span data-hours>Open daily 10:00–21:00</span><br>0325-5550100</p>
+      <p><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>Main Bazaar Road, Sahiwal<br><span data-hours>Open daily 10:00–21:00</span><br><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>0325-5550100</p>
     </div>
     <div>
       <h3>For the shop</h3>
