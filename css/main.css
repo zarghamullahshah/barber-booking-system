@@ -95,6 +95,15 @@ img { max-width: 100%; display: block; }
 .nav-over-photo:not(.scrolled) .nav-links a:hover { background: rgba(255, 255, 255, .12); }
 .nav-over-photo:not(.scrolled) .btn-dark { background: var(--dark-ink); color: var(--dark); }
 
+/* The pill inside .nav-links must keep its own text colour: the
+   .nav-links a colour rules outrank .btn-dark in both states
+   (0,3,1) vs (0,3,0) at the top, (0,2,0) vs (0,1,0) scrolled —
+   so the label was invisible on the pill's own background. */
+.nav-links a.btn-dark { color: var(--dark-ink); }
+.nav-links a.btn-dark:hover { background: var(--dark); }
+.nav-over-photo:not(.scrolled) .nav-links a.btn-dark { color: var(--dark); }
+.nav-over-photo:not(.scrolled) .nav-links a.btn-dark:hover { background: var(--dark-ink); }
+
 /* ---------- Buttons ---------- */
 .btn {
   display: inline-flex; align-items: center; gap: 8px;

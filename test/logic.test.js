@@ -351,3 +351,19 @@ test('seed regulars: Zain Malik is the top regular', () => {
   assert.equal(list[1].name, 'Hassan Raza');
   assert.equal(list[1].visits, 2);
 });
+
+/* The header pill label vanished live (14:06 PKT check): .nav-links a colour
+   rules outrank .btn-dark in both header states. These rules must exist and
+   must come after the plain .nav-links a rules so the pill keeps its own
+   text colour on its own background. */
+test('header pill keeps its label colour in both nav states', () => {
+  const fs = require('node:fs');
+  const css = fs.readFileSync(__dirname + '/../css/main.css', 'utf8');
+  assert.ok(css.includes('.nav-links a.btn-dark { color: var(--dark-ink); }'),
+    'scrolled pill label must be light on the dark pill');
+  assert.ok(css.includes('.nav-over-photo:not(.scrolled) .nav-links a.btn-dark { color: var(--dark); }'),
+    'top-state pill label must be dark on the cream pill');
+  const pillPos = css.indexOf('.nav-links a.btn-dark {');
+  const linksPos = css.indexOf('.nav-links a {');
+  assert.ok(pillPos > linksPos, 'pill rule must come after the plain nav-link rule');
+});
