@@ -2,6 +2,30 @@
 
 ## [Unreleased]
 
+- Public walk-in form completed (audit fix): the homepage form now takes
+  name, phone, service and an optional barber preference — guests no
+  longer land on the staff login. Entries save through the new shared
+  `addWalkIn` helper (validated: name, real service, full phone number,
+  real barber) into the same store, so they appear on the staff board
+  (with phone and preference, staff-only) and on the public board at
+  once. The staff "Add a walk-in" form takes the same fields.
+- "Book this" now provably carries its service: the booking page's URL
+  prefill is the tested pure function `parseBookingPrefill`
+  (`?services=s2` preselects Beard Trim, not the Haircut default;
+  unknown ids are dropped, never trusted) — it also still prefills name,
+  phone and barber for "Book again".
+- "Today's chairs" board now shows confirmed bookings and walk-ins
+  together, oldest first (new pure `publicBoard`, capped at 6): a booking
+  shows time, barber and service; a walk-in shows its joined time,
+  service and barber preference. A phone number never reaches the
+  public board — rows carry no phone field at all.
+- Booking page nav: "Today's board" sent guests to the staff login
+  (`queue.html`); it now points at the public chairs board
+  (`index.html#chairs`). The landing nav already pointed there (day-16
+  fix), so no change was needed on the homepage.
+- 4 new tests (35 passing): walk-in validation and numbering, prefill
+  parsing, board merging/sorting/phone exclusion, and wiring checks
+  that the pages actually use the new helpers.
 - Header pill label fixed: the "Book a chair" label was still invisible in both nav states after the first fix — the `.nav-links a` colour rules outranked `.btn-dark` (0,3,1) vs (0,3,0) at the top, (0,2,0) vs (0,1,0) scrolled — so the label took the page text colour instead of the pill's. New `.nav-links a.btn-dark` rules (plus hover guards) give the pill its own label colour in both states; pinned by a new test.
 - Header and logo fixed after the live audit: the nav sat above the hero (not over the photo), so its transparent top state showed cream text on the cream page background and the "Book a chair" label vanished — the top state is now a solid dark bar, and the scrolled state uses a solid translucent cream instead of color-mix. The "S" letter tile is gone: a real scissors logo (`assets/logo.svg`) is now the brand mark on every page (the old tile was broken by a CSS collision — `.brand span` overrode the mark's grid centring and shrank the letter). "Today's queue" in the nav now points at the "Today's chairs" board in the hero instead of the walk-in section. Guests get a real walk-in form on the homepage (name + service → position and wait shown, entry lands on the staff board) instead of being sent to the staff login. "Book this" now carries its service to the booking page (`?services=sN`, which the booking page already supported). Service durations carry a clock icon and barber specialities a star; the nav pill and footer contact carry calendar, phone and pin icons. The chairs board shows 5 entries instead of 3.
 - Regulars (`regulars.html`): one row per client phone from finished work

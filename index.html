@@ -217,10 +217,13 @@
     <p class="lede rv" style="--i:2"><span id="queue-line">Loading the queue…</span></p>
     <form class="walkin-form rv" id="walkin-form" style="--i:3">
       <input id="walkin-name" type="text" placeholder="Your name" required minlength="2" autocomplete="name">
+      <input id="walkin-phone" type="tel" placeholder="Phone — so we can call you" autocomplete="tel" minlength="11">
       <select id="walkin-service" aria-label="Service"></select>
+      <select id="walkin-barber" aria-label="Barber preference"></select>
       <button class="btn btn-accent" type="submit">Join the queue</button>
     </form>
     <p class="walkin-note" id="walkin-note" hidden></p>
+    <p class="small muted" style="margin-top: .5rem">Your number is only for the counter — it never appears on the public board. The barber is a preference; you take the first free chair unless your barber is free.</p>
   </div>
 </section>
 

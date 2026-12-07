@@ -75,8 +75,16 @@
               <input id="walkin-name" type="text" placeholder="e.g. Imran Shah" required minlength="2">
             </div>
             <div class="field">
+              <label for="walkin-phone">Phone (so the counter can call them)</label>
+              <input id="walkin-phone" type="tel" placeholder="03xx-xxxxxxx" autocomplete="tel">
+            </div>
+            <div class="field">
               <label>Service</label>
               <div class="chips" id="walkin-services"></div>
+            </div>
+            <div class="field">
+              <label for="walkin-barber">Barber preference (optional)</label>
+              <select id="walkin-barber"></select>
             </div>
             <button class="btn btn-accent" type="submit">Add to queue</button>
           </form>

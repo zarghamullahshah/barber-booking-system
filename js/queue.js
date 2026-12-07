@@ -85,12 +85,16 @@ function render() {
   list.innerHTML = active.map(function (q, i) {
     var services = q.serviceIds.map(function (id) { return map[id].name; }).join(' + ');
     var wait = queueWaitMinutes(queue.slice(0, queue.indexOf(q)), map);
+    var pref = q.barberId && barberById(state, q.barberId);
+    var detail = services + ' · joined ' + q.joinedAt + ' · ~' + wait + ' min' +
+      (q.phone ? ' · ' + q.phone : '') +
+      (pref ? ' · prefers ' + pref.name : '');
     var action = q.status === 'waiting'
       ? '<button class="mini-btn" data-q="in-chair" data-id="' + q.id + '">Call next</button>'
       : '<button class="mini-btn" data-q="done" data-id="' + q.id + '">Done</button>';
     return '<div class="queue-item"><div style="display:flex;gap:12px;align-items:center">' +
       '<span class="queue-pos">' + (i + 1) + '</span><div><b>' + q.name + '</b><br>' +
-      '<span class="small muted">' + services + ' · joined ' + q.joinedAt + ' · ~' + wait + ' min</span></div></div>' +
+      '<span class="small muted">' + detail + '</span></div></div>' +
       '<div><span class="status ' + q.status + '">' + q.status + '</span> ' + action +
       ' <button class="mini-btn" data-q="left" data-id="' + q.id + '">Left</button></div></div>';
   }).join('');
@@ -127,22 +131,26 @@ function renderWalkinChips() {
 }
 document.getElementById('walkin-form').addEventListener('submit', function (ev) {
   ev.preventDefault();
-  var name = document.getElementById('walkin-name').value.trim();
-  if (!name) return;
-  var now = new Date();
-  state.queue.push({
-    id: 'q' + Date.now(),
-    name: name,
+  var res = addWalkIn(state, {
+    name: document.getElementById('walkin-name').value,
+    phone: document.getElementById('walkin-phone').value,
     serviceIds: walkinServices.slice(),
-    date: boardDate,
-    joinedAt: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'),
-    status: 'waiting'
+    barberId: document.getElementById('walkin-barber').value || null,
+    date: boardDate
   });
+  if (!res.ok) { toast(res.error); return; }
   saveState(state);
   document.getElementById('walkin-name').value = '';
+  document.getElementById('walkin-phone').value = '';
   render();
-  toast(name + ' joined the queue');
+  toast(res.entry.name + ' joined the queue');
 });
+
+/* Barber preference for a walk-in added at the counter. */
+document.getElementById('walkin-barber').innerHTML = '<option value="">Any barber — first free chair</option>' +
+  state.barbers.map(function (b) {
+    return '<option value="' + b.id + '">' + b.name + ' — ' + b.speciality + '</option>';
+  }).join('');
 
 renderWalkinChips();
 render();

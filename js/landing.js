@@ -116,21 +116,31 @@ function syncBarberCards() {
 syncServiceCards();
 syncBarberCards();
 
-/* Hero: today's chairs (real bookings) + real numbers only. */
+/* Hero: today's chairs — confirmed bookings and walk-ins together,
+   oldest first (publicBoard never carries a phone number). */
 var today = todayStr();
 var todays = appointmentsOn(state, today).slice().sort(function (a, b) { return a.startMin - b.startMin; });
 document.getElementById('mockup-date').textContent =
   new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
-var shown = todays.slice(0, 5);
-document.getElementById('mockup-list').innerHTML = shown.length ? shown.map(function (b) {
-  var barber = barberById(state, b.barberId);
-  var pill = b.status === 'done' ? '<span class="pill done">Done</span>'
-    : b.status === 'in-chair' ? '<span class="pill now">In chair now</span>'
-    : '<span class="pill">' + toHHMM(b.startMin) + '</span>';
-  return '<div class="mockup-card"><div class="who"><b>' + b.name + '</b><span>' +
-    b.serviceIds.map(function (id) { return map[id] ? map[id].name : ''; }).filter(Boolean).join(' + ') + ' · ' +
-    (barber ? barber.name.split(' ')[0] : '') + '</span></div>' + pill + '</div>';
-}).join('') : '<div class="mockup-card"><div class="who"><b>No bookings yet today</b><span>Be the first to take a chair</span></div></div>';
+
+function renderBoard() {
+  var rows = publicBoard(state, today, 6);
+  document.getElementById('mockup-list').innerHTML = rows.length ? rows.map(function (r) {
+    var pill;
+    if (r.kind === 'walk-in') {
+      pill = r.status === 'in-chair' ? '<span class="pill now">In chair now</span>'
+        : '<span class="pill">Walk-in · ' + r.time + '</span>';
+    } else if (r.status === 'done') pill = '<span class="pill done">Done</span>';
+    else if (r.status === 'in-chair') pill = '<span class="pill now">In chair now</span>';
+    else pill = '<span class="pill">' + r.time + '</span>';
+    var who = r.kind === 'walk-in'
+      ? r.services + ' · ' + (r.barberName === 'First free chair' ? 'First free chair' : 'Prefers ' + r.barberName.split(' ')[0])
+      : r.services + ' · ' + r.barberName.split(' ')[0];
+    return '<div class="mockup-card"><div class="who"><b>' + r.name + '</b><span>' +
+      who + '</span></div>' + pill + '</div>';
+  }).join('') : '<div class="mockup-card"><div class="who"><b>No bookings yet today</b><span>Be the first to take a chair</span></div></div>';
+}
+renderBoard();
 
 var waiting = queueOn(state, today).filter(function (q) { return q.status === 'waiting' || q.status === 'in-chair'; });
 document.getElementById('mockup-queue').textContent = waiting.length;
@@ -165,35 +175,47 @@ function renderQueueLine() {
 }
 renderQueueLine();
 
-/* Guest walk-in form: join the queue from the homepage, no staff login. */
+/* Guest walk-in form: join the queue from the homepage, no staff login.
+   Name, phone and service are the guest's; the barber is only a
+   preference — the guest takes the first free chair unless staff assign
+   their preferred barber. The phone is for the counter only and never
+   appears on the public board. */
 var walkinForm = document.getElementById('walkin-form');
 if (walkinForm) {
   var walkinService = document.getElementById('walkin-service');
   walkinService.innerHTML = state.services.map(function (s) {
     return '<option value="' + s.id + '">' + s.name + ' — ' + formatRs(s.price) + '</option>';
   }).join('');
+  var walkinBarber = document.getElementById('walkin-barber');
+  walkinBarber.innerHTML = '<option value="">Any barber — first free chair</option>' +
+    state.barbers.map(function (b) {
+      return '<option value="' + b.id + '">' + b.name + ' — ' + b.speciality + '</option>';
+    }).join('');
   walkinForm.addEventListener('submit', function (ev) {
     ev.preventDefault();
-    var name = document.getElementById('walkin-name').value.trim();
-    if (!name) return;
-    var now = new Date();
-    state.queue.push({
-      id: 'q' + Date.now(),
-      name: name,
+    var note = document.getElementById('walkin-note');
+    var res = addWalkIn(state, {
+      name: document.getElementById('walkin-name').value,
+      phone: document.getElementById('walkin-phone').value,
       serviceIds: [walkinService.value],
-      date: today,
-      joinedAt: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'),
-      status: 'waiting'
+      barberId: walkinBarber.value || null,
+      date: today
     });
+    if (!res.ok) {
+      note.textContent = res.error;
+      note.hidden = false;
+      return;
+    }
     saveState(state);
     var q = queueOn(state, today).filter(function (x) { return x.status === 'waiting' || x.status === 'in-chair'; });
     var wait = queueWaitMinutes(queueOn(state, today), map);
-    var note = document.getElementById('walkin-note');
-    note.textContent = name + ', you are #' + q.length + ' in the queue — about ' + wait +
+    note.textContent = res.entry.name + ', you are #' + q.length + ' in the queue — about ' + wait +
       ' minutes until a chair frees up. Come to the shop and give your name at the counter.';
     note.hidden = false;
     document.getElementById('walkin-name').value = '';
+    document.getElementById('walkin-phone').value = '';
     renderQueueLine();
+    renderBoard();
   });
 }
 

@@ -537,6 +537,94 @@ function setAppointmentStatus(state, id, status) {
   return { ok: true, appointment: b };
 }
 
+/* ---- Guest walk-ins (the public form on the landing page and the
+   staff board share this, so both write the same shape) ----
+   queue entry: { id, name, phone, serviceIds, barberId|null, date,
+   joinedAt, status } — phone is the guest's number (staff only, never
+   shown on the public board); barberId is an optional preference, the
+   guest still takes the first free chair unless staff assign one. */
+
+function validateWalkInFields(f, state) {
+  if (!f || !String(f.name || '').trim() || String(f.name).trim().length < 2) return 'Tell us your name (at least 2 letters).';
+  var ids = f.serviceIds || [];
+  if (!Array.isArray(ids) || !ids.length) return 'Pick a service.';
+  var bad = ids.some(function (id) { return !serviceById(state, id); });
+  if (bad) return 'That service is no longer on the board — pick another.';
+  var phone = String(f.phone || '').trim();
+  if (phone && phone.replace(/\D/g, '').length < 10) return 'That phone number looks short — use the full mobile number.';
+  if (f.barberId && !barberById(state, f.barberId)) return 'That barber is no longer on the chairs.';
+  return null;
+}
+
+function addWalkIn(state, fields, joinedAt) {
+  var err = validateWalkInFields(fields, state);
+  if (err) return { ok: false, error: err };
+  var now = new Date();
+  var entry = {
+    id: nextId('q', state.queue),
+    name: String(fields.name).trim(),
+    phone: String(fields.phone || '').trim(),
+    serviceIds: fields.serviceIds.slice(),
+    barberId: fields.barberId || null,
+    date: fields.date || todayStr(),
+    joinedAt: joinedAt || (String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0')),
+    status: 'waiting'
+  };
+  state.queue.push(entry);
+  return { ok: true, entry: entry };
+}
+
+/* Booking-page prefill from the URL: ?name=&phone=&services=s1,s2&barber=b1
+   ("Book this" on a service card, "Book again" for a regular). Only ids
+   that still exist are kept; anything unknown is dropped, never trusted. */
+function parseBookingPrefill(search, services, barbers) {
+  var out = { services: [], barberId: null, name: '', phone: '' };
+  var qp;
+  try { qp = new URLSearchParams(String(search || '')); } catch (e) { return out; }
+  var valid = {};
+  (services || []).forEach(function (s) { valid[s.id] = true; });
+  out.services = (qp.get('services') || '').split(',').map(function (x) { return x.trim(); })
+    .filter(function (id) { return !!valid[id]; });
+  var b = qp.get('barber');
+  if (b && (barbers || []).some(function (x) { return x.id === b; })) out.barberId = b;
+  out.name = qp.get('name') || '';
+  out.phone = qp.get('phone') || '';
+  return out;
+}
+
+/* The public "Today's chairs" board: confirmed bookings plus walk-ins,
+   oldest first, capped at `limit` (default 6). A booking shows its time,
+   barber and services; a walk-in shows when it joined and its barber
+   preference. A walk-in's phone is NEVER in a row — the board is public. */
+function publicBoard(state, date, limit) {
+  var map = servicesMap(state);
+  var rows = [];
+  appointmentsOn(state, date).forEach(function (b) {
+    if (b.status === 'cancelled' || b.status === 'no-show') return;
+    var barber = barberById(state, b.barberId);
+    rows.push({
+      kind: 'booking', timeMin: b.startMin, time: toHHMM(b.startMin),
+      name: b.name,
+      services: b.serviceIds.map(function (id) { return map[id] ? map[id].name : ''; }).filter(Boolean).join(' + '),
+      barberName: barber ? barber.name : '—', status: b.status
+    });
+  });
+  queueOn(state, date).forEach(function (q) {
+    if (q.status !== 'waiting' && q.status !== 'in-chair') return;
+    var pref = q.barberId ? barberById(state, q.barberId) : null;
+    rows.push({
+      kind: 'walk-in', timeMin: toMin(q.joinedAt || '10:00'), time: q.joinedAt || '10:00',
+      name: q.name,
+      services: q.serviceIds.map(function (id) { return map[id] ? map[id].name : ''; }).filter(Boolean).join(' + '),
+      barberName: pref ? pref.name : 'First free chair', status: q.status
+    });
+  });
+  rows.sort(function (a, b) {
+    return (a.timeMin - b.timeMin) || (a.kind === 'booking' ? -1 : 1);
+  });
+  return rows.slice(0, limit || 6);
+}
+
 /* Chair board for the manager dashboard: is each barber busy right now,
    who is in the chair, and what is next. nowMin is minutes from
    midnight; a booked slot that has started counts as busy. */
@@ -581,6 +669,8 @@ if (typeof module !== 'undefined' && module.exports) {
     addService: addService, updateService: updateService, deleteService: deleteService,
     addBarber: addBarber, updateBarber: updateBarber, deleteBarber: deleteBarber,
     updateSettings: updateSettings, searchAppointments: searchAppointments,
-    setAppointmentStatus: setAppointmentStatus, chairStatus: chairStatus
+    setAppointmentStatus: setAppointmentStatus, chairStatus: chairStatus,
+    addWalkIn: addWalkIn, validateWalkInFields: validateWalkInFields,
+    parseBookingPrefill: parseBookingPrefill, publicBoard: publicBoard
   };
 }

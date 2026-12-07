@@ -12,7 +12,9 @@
     duration /* minutes */, status
   }],
   queue: [{
-    id, name, serviceIds, date, joinedAt /* HH:MM */, status
+    id, name, phone /* counter only, never on the public board */,
+    serviceIds, barberId /* optional preference, null = first free chair */,
+    date, joinedAt /* HH:MM */, status
   }],
   settings: { name, city, phone, open, close }
 }

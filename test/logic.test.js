@@ -352,6 +352,92 @@ test('seed regulars: Zain Malik is the top regular', () => {
   assert.equal(list[1].visits, 2);
 });
 
+test('addWalkIn validates name, service, phone and barber preference', () => {
+  const st = S.seedState();
+  assert.equal(S.addWalkIn(st, { name: '', serviceIds: ['s1'] }).ok, false);
+  assert.equal(S.addWalkIn(st, { name: 'A', serviceIds: ['s1'] }).ok, false);
+  assert.equal(S.addWalkIn(st, { name: 'Ali', serviceIds: [] }).ok, false);
+  assert.equal(S.addWalkIn(st, { name: 'Ali', serviceIds: ['s99'] }).ok, false);
+  assert.equal(S.addWalkIn(st, { name: 'Ali', serviceIds: ['s1'], phone: '0300' }).ok, false);
+  assert.equal(S.addWalkIn(st, { name: 'Ali', serviceIds: ['s1'], barberId: 'b99' }).ok, false);
+  const r = S.addWalkIn(st, { name: 'Ali Khan', phone: '0300-5550199', serviceIds: ['s2'], barberId: 'b3', date: '2026-11-27' }, '11:20');
+  assert.equal(r.ok, true);
+  assert.equal(r.entry.id, 'q4'); // seed queue is q1–q3
+  assert.equal(r.entry.phone, '0300-5550199');
+  assert.equal(r.entry.barberId, 'b3');
+  assert.equal(r.entry.joinedAt, '11:20');
+  assert.equal(r.entry.status, 'waiting');
+  assert.equal(S.queueOn(st, '2026-11-27').length, 1);
+  // phone and barber are optional
+  const plain = S.addWalkIn(st, { name: 'Noor', serviceIds: ['s1'], date: '2026-11-27' }, '11:25');
+  assert.equal(plain.ok, true);
+  assert.equal(plain.entry.phone, '');
+  assert.equal(plain.entry.barberId, null);
+});
+
+test('parseBookingPrefill keeps only services and barbers that still exist', () => {
+  const pre = S.parseBookingPrefill('?services=s2', S.SERVICES, S.BARBERS);
+  assert.deepEqual(pre.services, ['s2']); // Beard Trim, not the Haircut default
+  assert.deepEqual(S.parseBookingPrefill('?services=s2,s4', S.SERVICES, S.BARBERS).services, ['s2', 's4']);
+  assert.deepEqual(S.parseBookingPrefill('?services=s2,s99', S.SERVICES, S.BARBERS).services, ['s2']);
+  assert.deepEqual(S.parseBookingPrefill('?services=s99', S.SERVICES, S.BARBERS).services, []);
+  assert.deepEqual(S.parseBookingPrefill('', S.SERVICES, S.BARBERS).services, []);
+  assert.equal(S.parseBookingPrefill('?barber=b3', S.SERVICES, S.BARBERS).barberId, 'b3');
+  assert.equal(S.parseBookingPrefill('?barber=b99', S.SERVICES, S.BARBERS).barberId, null);
+  const full = S.parseBookingPrefill('?name=Zain%20Malik&phone=0321-5550142&services=s1%2Cs2&barber=b1', S.SERVICES, S.BARBERS);
+  assert.equal(full.name, 'Zain Malik');
+  assert.equal(full.phone, '0321-5550142');
+  assert.deepEqual(full.services, ['s1', 's2']);
+  assert.equal(full.barberId, 'b1');
+});
+
+test('publicBoard merges bookings and walk-ins, oldest first, no phones', () => {
+  const st = S.seedState();
+  st.appointments = [
+    { id: 'x1', ref: 'SC-1', name: 'Booked Late', phone: '0300-1111111', barberId: 'b1', serviceIds: ['s1'], date: '2026-11-27', startMin: 900, duration: 30, status: 'booked' },
+    { id: 'x2', ref: 'SC-2', name: 'Booked Early', phone: '0300-2222222', barberId: 'b2', serviceIds: ['s2'], date: '2026-11-27', startMin: 660, duration: 15, status: 'booked' },
+    { id: 'x3', ref: 'SC-3', name: 'Cancelled', phone: '0300-3333333', barberId: 'b1', serviceIds: ['s1'], date: '2026-11-27', startMin: 720, duration: 30, status: 'cancelled' },
+    { id: 'x4', ref: 'SC-4', name: 'No-show', phone: '0300-4444444', barberId: 'b1', serviceIds: ['s1'], date: '2026-11-27', startMin: 780, duration: 30, status: 'no-show' },
+    { id: 'x5', ref: 'SC-5', name: 'Other Day', phone: '0300-5555555', barberId: 'b1', serviceIds: ['s1'], date: '2026-11-28', startMin: 600, duration: 30, status: 'booked' }
+  ];
+  st.queue = [
+    { id: 'q1', name: 'Walk-in Early', phone: '0333-9999999', serviceIds: ['s4'], barberId: 'b3', date: '2026-11-27', joinedAt: '10:05', status: 'waiting' },
+    { id: 'q2', name: 'Walk-in Late', phone: '0333-8888888', serviceIds: ['s2'], date: '2026-11-27', joinedAt: '12:00', status: 'in-chair' },
+    { id: 'q3', name: 'Walk-in Done', phone: '0333-7777777', serviceIds: ['s1'], date: '2026-11-27', joinedAt: '09:00', status: 'done' },
+    { id: 'q4', name: 'Walk-in Left', phone: '0333-6666666', serviceIds: ['s1'], date: '2026-11-27', joinedAt: '09:30', status: 'left' }
+  ];
+  const rows = S.publicBoard(st, '2026-11-27');
+  assert.deepEqual(rows.map((r) => r.name), ['Walk-in Early', 'Booked Early', 'Walk-in Late', 'Booked Late']);
+  assert.deepEqual(rows.map((r) => r.kind), ['walk-in', 'booking', 'walk-in', 'booking']);
+  assert.equal(rows[0].barberName, 'Usman Ghani'); // preferred barber
+  assert.equal(rows[0].services, 'Haircut + Beard');
+  assert.equal(rows[1].time, '11:00');
+  assert.equal(rows[2].barberName, 'First free chair');
+  rows.forEach((r) => { assert.equal('phone' in r, false, 'a phone must never reach the public board'); });
+  assert.deepEqual(JSON.stringify(rows).includes('0300'), false);
+  assert.deepEqual(JSON.stringify(rows).includes('0333'), false);
+  assert.equal(S.publicBoard(st, '2026-11-27', 2).length, 2); // limit respected
+  assert.equal(S.publicBoard(st, '2026-11-29').length, 0);
+});
+
+test('public board wiring: landing uses the merged board, forms carry phone and barber', () => {
+  const fs = require('node:fs');
+  const landing = fs.readFileSync(__dirname + '/../js/landing.js', 'utf8');
+  assert.ok(landing.includes('publicBoard(state, today'), 'landing renders the merged board');
+  assert.ok(landing.includes('addWalkIn(state'), 'landing walk-in form saves through addWalkIn');
+  assert.ok(landing.includes('walkin-phone'), 'landing form reads the phone field');
+  assert.ok(landing.includes('walkin-barber'), 'landing form reads the barber preference');
+  const index = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+  assert.ok(index.includes('id="walkin-phone"'), 'public form has a phone field');
+  assert.ok(index.includes('id="walkin-barber"'), 'public form has a barber preference');
+  const booking = fs.readFileSync(__dirname + '/../js/booking.js', 'utf8');
+  assert.ok(booking.includes('parseBookingPrefill(window.location.search'), 'booking page preselects from the URL');
+  const bookHtml = fs.readFileSync(__dirname + '/../book.html', 'utf8');
+  assert.ok(!bookHtml.includes('<a href="queue.html">Today\'s board</a>'),
+    'guests on the booking page are no longer sent to the staff login');
+  assert.ok(bookHtml.includes('href="index.html#chairs"'), 'booking page nav points at the public chairs board');
+});
+
 /* The header pill label vanished live (14:06 PKT check): .nav-links a colour
    rules outrank .btn-dark in both header states. These rules must exist and
    must come after the plain .nav-links a rules so the pill keeps its own

@@ -157,20 +157,17 @@ document.getElementById('book-form').addEventListener('submit', function (ev) {
   box.scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 
-/* Rebooking a regular: ?name=&phone=&services=s1,s2&barber=b1
-   prefills the form with their usual cut. */
+/* Rebooking a regular / "Book this" from a service card:
+   ?name=&phone=&services=s1,s2&barber=b1 prefills the form with their
+   usual cut. parseBookingPrefill keeps only ids that still exist. */
 try {
-  var qp = new URLSearchParams(window.location.search);
-  var preName = qp.get('name');
-  if (preName) document.getElementById('name').value = preName;
-  var prePhone = qp.get('phone');
-  if (prePhone) document.getElementById('phone').value = prePhone;
-  var preServices = (qp.get('services') || '').split(',').filter(function (id) { return !!map[id]; });
-  if (preServices.length) selectedServices = preServices;
-  var preBarber = qp.get('barber');
-  if (preBarber && barberById(state, preBarber)) {
-    selectedBarber = preBarber;
-    barberEl.value = preBarber;
+  var pre = parseBookingPrefill(window.location.search, state.services, state.barbers);
+  if (pre.name) document.getElementById('name').value = pre.name;
+  if (pre.phone) document.getElementById('phone').value = pre.phone;
+  if (pre.services.length) selectedServices = pre.services;
+  if (pre.barberId) {
+    selectedBarber = pre.barberId;
+    barberEl.value = pre.barberId;
   }
 } catch (e) { /* no prefill — plain booking */ }
 

@@ -12,9 +12,12 @@ no account needed — open it and book.
   duration), a named barber or first available, a day (today + 6), and a free
   30-minute slot. Only free slots are shown; double-bookings are impossible.
   You get a booking reference (e.g. `SC-1042`) to show at the counter.
-- **Walk-in queue** (`queue.html`, staff board) — join the queue, see your
-  position and estimated wait; staff call the next person, mark done, or
-  remove walk-ins who left.
+- **Walk-in queue** (`index.html`, no login) — join the queue from the
+  homepage with name, phone, service and an optional barber preference;
+  you get your position and estimated wait, and the entry appears on the
+  staff board and the public chairs board at once. The phone is for the
+  counter only and never appears on the public board. Staff can add a
+  walk-in from the board (`queue.html`) with the same fields.
 - **Today's board** (`queue.html`) — appointments for the day with status
   flow booked → arrived → in chair → done, plus no-show and cancel.
   Daily sales (completed appointments + walk-ins) update automatically.
@@ -40,7 +43,9 @@ no account needed — open it and book.
   service, ranked by visits. "Book again" opens the booking page
   prefilled with the client's name, phone and usual services.
 - **Landing page** (`index.html`) — full-bleed photo hero, services and
-  barbers with real photographs, today's chairs, live queue snapshot.
+  barbers with real photographs, today's chairs (confirmed bookings and
+  walk-ins together, oldest first), live queue snapshot. "Book this" on
+  a service card opens the booking page with that service preselected.
   All photos are local (`assets/`, sources in `assets/CREDITS.md`).
 - **Persistence** — everything saves to `localStorage` on the device
   (key `sharp-cut-v1`), so bookings survive a refresh.
@@ -60,11 +65,13 @@ python3 -m http.server 8000
 node --test test/logic.test.js
 ```
 
-30 tests cover slot conflicts, closing-time rules, first-available barber,
+35 tests cover slot conflicts, closing-time rules, first-available barber,
 queue wait estimates, daily sales, reference uniqueness, the earnings
 report (by day, by barber, by service), the new management helpers
-(service/barber CRUD, settings, search, status flow, chair status), and
-the regulars list (grouping by phone, finished work only, ranking).
+(service/barber CRUD, settings, search, status flow, chair status), the
+regulars list (grouping by phone, finished work only, ranking), walk-in
+validation, booking-page prefill parsing, and the public board merge
+(bookings + walk-ins, sorted, phones excluded).
 
 ## Structure
 
@@ -95,7 +102,7 @@ barber-booking-system/
 │   ├── queue.js        staff board wiring
 │   └── earnings.js     earnings report wiring
 ├── test/
-│   └── logic.test.js   node --test suite (26 tests)
+│   └── logic.test.js   node --test suite (35 tests)
 └── docs/
     └── ARCHITECTURE.md data model, roles, flows, conventions
 ```
