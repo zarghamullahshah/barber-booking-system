@@ -42,6 +42,8 @@ sources are listed so the shop can check the licence.
   https://www.pexels.com/photo/3993292/
 - `service-massage.png` — barber massaging a client's head.
   https://www.pexels.com/photo/14400615/
+- `gallery-cut.jpg` — a barber combing a client's hair mid-cut.
+  https://www.pexels.com/photo/1319462/
 
 The four portraits are stock portraits used as the barbers' photos;
 they are not photographs of the shop's real barbers.
