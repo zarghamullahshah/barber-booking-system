@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- Icon and photo polish (2026-12-07): a star sat in front of every barber's speciality, reading as a rating with no number — all four now carry a plain check. The "How it works" steps were bare numbered circles; they now carry icons (tag, clock, check). The gallery showed `service-beard.jpg` twice — once as the Beard Trim card and once as "Beard work" — the gallery now uses a new Pexels photo of a cut in progress (`gallery-cut.jpg`, 1319462), so all four gallery photos are unique. The hero board was last in the stagger (~1.1s); it now lands second, fully in at ~0.77s.
+- One staff navigation everywhere (2026-12-07): the board and
+  earnings pages used a 3–4 link topbar while the other staff pages
+  used the full 8-item sidebar. Both now share the sidebar, each
+  with its own link marked active, inside the same shell layout —
+  and the footer the board and earnings pages carried (the other
+  staff pages have none) is gone, since the sidebar already links
+  to everything in it. The two page scripts also guarded their
+  top-nav scroll code, which would have thrown once #nav was gone.
+  Pinned by a test that reads all six staff pages.
 - Public walk-in form completed (audit fix): the homepage form now takes
   name, phone, service and an optional barber preference — guests no
   longer land on the staff login. Entries save through the new shared

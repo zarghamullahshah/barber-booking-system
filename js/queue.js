@@ -11,13 +11,18 @@ document.querySelectorAll('[data-hours]').forEach(function (el) {
   el.textContent = 'Open daily ' + (s.open || '10:00') + '–' + (s.close || '21:00');
 });
 
+/* The staff pages now share the sidebar layout, so there is no
+   top nav to blur on scroll — keep the effect only where a #nav
+   still exists (the guest pages). */
 var nav = document.getElementById('nav');
-var sentinel = document.createElement('div');
-sentinel.style.cssText = 'position:absolute;top:24px;height:1px;width:1px';
-document.body.prepend(sentinel);
-new IntersectionObserver(function (es) {
-  nav.classList.toggle('scrolled', !es[0].isIntersecting);
-}).observe(sentinel);
+if (nav) {
+  var sentinel = document.createElement('div');
+  sentinel.style.cssText = 'position:absolute;top:24px;height:1px;width:1px';
+  document.body.prepend(sentinel);
+  new IntersectionObserver(function (es) {
+    nav.classList.toggle('scrolled', !es[0].isIntersecting);
+  }).observe(sentinel);
+}
 
 var io = new IntersectionObserver(function (es) {
   es.forEach(function (e) {

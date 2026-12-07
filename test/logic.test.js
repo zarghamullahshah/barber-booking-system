@@ -453,3 +453,70 @@ test('header pill keeps its label colour in both nav states', () => {
   const linksPos = css.indexOf('.nav-links a {');
   assert.ok(pillPos > linksPos, 'pill rule must come after the plain nav-link rule');
 });
+
+/* The board and earnings pages once used a topbar with 3–4 links while
+   every other staff page used the full 8-item sidebar — the board,
+   the most-visited working screen, had different chrome from the
+   dashboard. All six staff pages now share the sidebar, each with
+   its own link marked active, and the page scripts no longer assume
+   a #nav exists (they did, and would have thrown). */
+test('every staff page shows the same sidebar with itself active', () => {
+  const fs = require('node:fs');
+  const pages = {
+    'manager.html': 'manager.html',
+    'queue.html': 'queue.html',
+    'bookings.html': 'bookings.html',
+    'services.html': 'services.html',
+    'regulars.html': 'regulars.html',
+    'earnings.html': 'earnings.html'
+  };
+  Object.entries(pages).forEach(([page, self]) => {
+    const html = fs.readFileSync(__dirname + '/../' + page, 'utf8');
+    assert.ok(html.includes('<aside class="sidebar">'), page + ' has no sidebar');
+    assert.ok(!html.includes('<nav class="nav"'), page + ' still has a topbar');
+    const items = html.match(/class="nav-item[^"]*"/g) || [];
+    assert.equal(items.length, 8, page + ' sidebar has ' + items.length + ' items, not 8');
+    assert.ok(html.includes('<a class="nav-item is-active" href="' + self + '">'),
+      page + ' does not mark itself active');
+    assert.ok(html.includes('<div id="staff-slot"></div>'), page + ' has no staff slot');
+  });
+  ['js/queue.js', 'js/earnings.js'].forEach((file) => {
+    const src = fs.readFileSync(__dirname + '/../' + file, 'utf8');
+    assert.ok(src.includes('if (nav) {'), file + ' still dereferences #nav unguarded');
+  });
+});
+
+/* A star SVG sat in front of every barber's speciality — it reads as
+   a rating with no number behind it. The specialities now carry a
+   plain check instead, the "How it works" steps carry icons, the
+   gallery no longer shows the Beard Trim photo twice, and the board
+   no longer waits until ~1.1s to appear. */
+test('no star-without-rating; steps carry icons; gallery is 4 unique photos', () => {
+  const fs = require('node:fs');
+  const index = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+  assert.ok(!index.includes('M12 2l2.9 6.3 6.9.8-5.1 4.7'),
+    'landing still uses a star bullet for barber specialities');
+  const checks = (index.match(/M9 16\.17L4\.83 12l-1\.42 1\.41L9 19 21 7l-1\.41-1\.41z/g) || []).length;
+  assert.ok(checks >= 4, 'specialities should carry the check bullet, found ' + checks);
+  const steps = index.match(/<div class="step-num">([\s\S]*?)<\/div>/g) || [];
+  assert.equal(steps.length, 3, 'how-it-works should have three steps');
+  steps.forEach((s, i) => {
+    assert.ok(s.includes('<svg'), 'step ' + (i + 1) + ' has no icon');
+    assert.ok(!/>\d</.test(s), 'step ' + (i + 1) + ' still shows a bare number');
+  });
+  const gallery = index.match(/<div class="gallery"[\s\S]*?<\/div>/)[0];
+  const srcs = [...gallery.matchAll(/src="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(srcs.length, 4, 'gallery should show four photos');
+  assert.equal(new Set(srcs).size, 4, 'gallery repeats a photo: ' + srcs.join(', '));
+  assert.ok(srcs.includes('assets/gallery-cut.jpg'), 'gallery does not use the new cut photo');
+});
+
+test('the board lands early in the hero stagger', () => {
+  const fs = require('node:fs');
+  const index = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+  const m = index.match(/<div class="mockup rv" id="chairs" style="--i:(\d+)">/);
+  assert.ok(m, 'hero board mockup not found');
+  /* 70ms per step + a 0.7s reveal: --i:1 puts the board fully in at
+     ~0.77s; the old --i:5 took ~1.1s. */
+  assert.ok(Number(m[1]) <= 1, 'board stagger is --i:' + m[1] + ', still late');
+});
