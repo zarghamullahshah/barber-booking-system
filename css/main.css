@@ -230,6 +230,7 @@ img { max-width: 100%; display: block; }
   color: var(--accent-deep); display: grid; place-items: center;
   font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; margin-bottom: 12px;
 }
+.step-num svg { width: 20px; height: 20px; margin: 0; }
 
 /* ---------- Booking form ---------- */
 .panel {
