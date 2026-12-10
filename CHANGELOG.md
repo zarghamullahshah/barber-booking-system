@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- Login prints no PINs (2026-12-09): the login card printed both demo
+  PINs, reading as a toy — they live in the README now, not on the
+  screen. The README wording says so.
+- Guest contact and nav (2026-12-09): the shop phone was plain text
+  in the footers — it is a tap-to-call link on the landing and the
+  booking page now. The booking page footer sent guests to the
+  staff-only board behind the login; it links to the public walk-in
+  queue instead. Both the landing and booking navs link to the
+  walk-in queue section, so the form is one tap away. (The staff
+  pages never printed the number, so there was nothing to fix
+  there.)
 - Icon and photo polish (2026-12-07): a star sat in front of every barber's speciality, reading as a rating with no number — all four now carry a plain check. The "How it works" steps were bare numbered circles; they now carry icons (tag, clock, check). The gallery showed `service-beard.jpg` twice — once as the Beard Trim card and once as "Beard work" — the gallery now uses a new Pexels photo of a cut in progress (`gallery-cut.jpg`, 1319462), so all four gallery photos are unique. The hero board was last in the stagger (~1.1s); it now lands second, fully in at ~0.77s.
 - One staff navigation everywhere (2026-12-07): the board and
   earnings pages used a 3–4 link topbar while the other staff pages

@@ -22,7 +22,7 @@ no account needed — open it and book.
   flow booked → arrived → in chair → done, plus no-show and cancel.
   Daily sales (completed appointments + walk-ins) update automatically.
 - **Staff login** (`login.html`) — Manager PIN `1234`, Barber PIN `2345`
-  (demo PINs, shown on the page). The board is open to any signed-in staff;
+  (demo PINs, listed here in the README). The board is open to any signed-in staff;
   the dashboard, services editor, bookings view and earnings are
   manager-only. Sessions end when the tab closes.
 - **Manager dashboard** (`manager.html`) — today's revenue, bookings,

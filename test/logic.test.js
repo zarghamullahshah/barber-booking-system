@@ -520,3 +520,38 @@ test('the board lands early in the hero stagger', () => {
      ~0.77s; the old --i:5 took ~1.1s. */
   assert.ok(Number(m[1]) <= 1, 'board stagger is --i:' + m[1] + ', still late');
 });
+
+/* The shop phone was plain text in the footers, the booking page
+   footer sent guests to the staff board behind the login, and no nav
+   linked to the walk-in queue section. */
+test('shop phone is tappable, guests stay on public pages', () => {
+  const fs = require('node:fs');
+  const index = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+  const book = fs.readFileSync(__dirname + '/../book.html', 'utf8');
+  [index, book].forEach((html, i) => {
+    const page = i === 0 ? 'index.html' : 'book.html';
+    assert.ok(html.includes('<a href="tel:03255550100">0325-5550100</a>'), page + ' phone is not a tap-to-call link');
+  });
+  assert.ok(!/>([^<]*0325-5550100)/.test(index.replace('<a href="tel:03255550100">0325-5550100</a>', '')),
+    'index still prints the phone as plain text somewhere');
+  const nav = index.slice(index.indexOf('<nav'), index.indexOf('</nav>'));
+  assert.ok(nav.includes('href="#queue"'), 'landing nav has no walk-in queue link');
+  const bookNav = book.slice(book.indexOf('<nav'), book.indexOf('</nav>'));
+  assert.ok(bookNav.includes('href="index.html#queue"'), 'booking nav has no walk-in queue link');
+  assert.ok(!book.includes('href="queue.html"'), 'booking page still links guests to the staff board');
+  assert.ok(book.includes('href="index.html#queue">Join the walk-in queue</a>'), 'booking footer does not point guests at the queue');
+});
+
+/* The login card printed both demo PINs, reading as a toy. The PINs
+   live in the README now, not on the screen. */
+test('login prints no PINs, README still lists them', () => {
+  const fs = require('node:fs');
+  const login = fs.readFileSync(__dirname + '/../login.html', 'utf8');
+  assert.ok(!login.includes('Demo PINs'), 'login still prints the demo PINs');
+  ['1234', '2345'].forEach((pin) => {
+    assert.ok(!login.includes(pin), 'login still prints PIN ' + pin);
+  });
+  const readme = fs.readFileSync(__dirname + '/../README.md', 'utf8');
+  assert.ok(readme.includes('Manager PIN `1234`'), 'README lost the manager PIN');
+  assert.ok(readme.includes('Barber PIN `2345`'), 'README lost the barber PIN');
+});
